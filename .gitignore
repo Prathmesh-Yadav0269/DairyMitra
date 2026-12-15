@@ -1,0 +1,41 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs & Local Data
+logs/
+*.log
+models_store/
+.mongodb_data/
+*.joblib
+dump/
+backups/
+*.bson
+*.archive
+*.tmp
+
+# Streamlit Secrets & Private Keys
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1 @@
+"""DairyMitra application package."""
