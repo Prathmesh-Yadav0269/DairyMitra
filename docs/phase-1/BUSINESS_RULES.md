@@ -15,7 +15,7 @@ Target role set (**DECIDED, DR-22**): `SECRETARY`, `OPERATOR`, `AUDITOR`, with e
 | BR-ROLE-04 | **Operator visibility of farmer balances: UNRESOLVED (DR-02).** No decision is recorded. Until the owner decides, the permission `farmer_balance:read` is not granted to OPERATOR and no operator screen shows balances; whether the just-saved entry's amount is shown is part of DR-02 | UNRESOLVED |
 | BR-ROLE-05 | Operator may **flag** a just-saved own entry for review with a note; cannot change it | PROPOSED |
 | BR-ROLE-06 | Approval authority for advances, large payments and deductions follows society bye-laws; until known, secretary only | OPEN (DR-05) |
-| BR-ROLE-07 | AUDITOR: read-only on entries, ledger, revisions and audit history; cannot create, correct, cancel or see credentials. Conservative default (**PROPOSED, not approved**): minimum necessary personal information with PII masking by default until finalized before R1-M3 | OPEN (DR-12, DR-22) |
+| BR-ROLE-07 | AUDITOR: read-only on entries, ledger, revisions and audit history; cannot create, correct, cancel or see credentials. Conservative default (**PROPOSED, not approved**): `R1-M3` implements deny-by-default `AUDITOR` with masked synthetic-data views; actual sensitive PII access stays disabled until owner explicitly approves scope | OPEN (DR-12, DR-22) |
 | BR-ROLE-08 | Every secretary correction or cancellation writes the D6 revision record (original, updated, actor, timestamp, reason) whatever the role mapping | APPROVED (D6) |
 | BR-ROLE-09 | Authorization is enforced in services, default deny, scoped by `society_id` ([architecture §4](SYSTEM_ARCHITECTURE.md#4-tenant-isolation-decided-dr-01-dr-09-not-implemented-code-has-no-society_id-p0-06-t3)) | DECIDED (DR-01, DR-09); not implemented |
 

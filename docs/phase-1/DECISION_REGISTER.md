@@ -29,7 +29,7 @@
 | DR-19 | OPEN | Farmer portal or app | Scope, privacy | Defer | *Proposed:* **Defer** | — | after R5 | — |
 | DR-20 | OPEN | Documentation phase wording and authorship line in `docs/ARCHITECTURE.md` (shows "Sakshi and Prathmesh") | Attribution accuracy | A leave; B correct to Prathmesh only; C other | **Prathmesh decides**; this pack does not edit it | Prathmesh | Any time (B3, may stay open) | — |
 | DR-21 | OPEN | WCAG/accessibility references | Accessibility claims | A adopt WCAG 2.2 AA as target, read the text; B none | *Proposed:* **A** as target, not as a compliance claim | WCAG text | R5-M1 | — |
-| DR-22 | **DECIDED** | Role model and legacy-role mapping (ADMIN, MANAGER, ACCOUNTANT, OPERATOR_STAFF, VIEWER → SECRETARY, OPERATOR, AUDITOR); see [BUSINESS_RULES §1](BUSINESS_RULES.md#1-roles-and-authority-rules-br-role) for the ambiguities | RBAC, migration | A new SECRETARY+OPERATOR+AUDITOR, retire/migrate others; B map Secretary=ADMIN, Operator=OPERATOR_STAFF, keep rest | **Owner decision:** three canonical roles: `SECRETARY`, `OPERATOR` and `AUDITOR`. Legacy-role migration must be explicit. (ADMIN fate and AUDITOR PII scope remain to be specified in R1-M3.) | Prathmesh | G-A | ARCH |
+| DR-22 | **DECIDED** | Role model and legacy-role mapping (ADMIN, MANAGER, ACCOUNTANT, OPERATOR_STAFF, VIEWER → SECRETARY, OPERATOR, AUDITOR); see [BUSINESS_RULES §1](BUSINESS_RULES.md#1-roles-and-authority-rules-br-role) for the ambiguities | RBAC, migration | A new SECRETARY+OPERATOR+AUDITOR, retire/migrate others; B map Secretary=ADMIN, Operator=OPERATOR_STAFF, keep rest | **Owner decision:** three canonical roles: `SECRETARY`, `OPERATOR` and `AUDITOR`. Legacy-role migration must be explicit. (ADMIN fate remains to be specified; `R1-M3` implements deny-by-default `AUDITOR` with masked synthetic views, while actual PII access stays disabled until owner approves its scope.) | Prathmesh | G-A (role set) / before PII access (AUDITOR PII) | ARCH |
 | DR-23 | OPEN | Billing cycle, deduction order/cap, negative balances | Statements, payments | Society-configurable | **Configurable; no default assumed** | Secretary | R3-M2 | FIN |
 | DR-24 | OPEN | SNF-from-CLR formula | Pricing | Use society/union formula only | **Do not derive unless named** (C6) | Society/union | R2-M1 | FIN |
 | DR-25 | OPEN | Corrections in CLOSED/PAID periods | Recalc | A adjustment in current period; B reopen with reason | *Proposed:* **A default, B secretary-only exception** | Secretary | R2-M3 | FIN |
@@ -65,7 +65,12 @@ Classifications are those in P0-SUM "Unresolved items" and in the [closure docum
 | 19 | Documentation phase and authorship line | Can resolve during development | DR-20 | OPEN |
 | 20 | WCAG and accessibility references | Can defer to a later milestone | DR-21 | OPEN |
 
-Phase 1 planning does not reclassify these. Under **DR-29**, items 2, 5 (rounding), 6, 8 and 9 remain pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning. See [PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md) for the per-blocker readiness assessment. Note: DR-07 covers items 8 and 15, DR-03 covers items 2, 5 (rounding), 6.
+*Historical position (original Phase 1 pack, preserved for record):* Phase 1 planning originally did not reclassify these items, so items 2, 5 (rounding), 6, 8 and 9 remained global pre-development blockers under **DR-29** unless individually reviewed and explicitly reclassified with documented reasoning.
+
+*Current status (PR #5, owner-authorized):* Prathmesh Yadav authorized conservative milestone-gate reclassification under **DR-29**:
+- Items 2, 5 (commercial rounding), and 6 are **G-B** gates before their relevant R2/R3 pricing and billing work.
+- Items 8 and 9 are **G-C** gates before real personal data or production use.
+- **DR-29** remains active and prevents silent bypass of these gates. See [PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md). Note: DR-07 covers items 8 and 15, DR-03 covers items 2, 5 (rounding), 6.
 
 ## 3. Blocking summary
 
@@ -75,8 +80,9 @@ Phase 1 planning does not reclassify these. Under **DR-29**, items 2, 5 (roundin
   - **G-C (blocks real farmer data / production):** DR-07 (item 8), DR-12 (item 9).
 - **Remaining before R1 start:**
   - Explicit owner authorization sign-off in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off).
-  - **DR-27:** sanitized audit report, test results and defect remediation roadmap added under `docs/audits/`, or explicit owner confirmation that R1-M1 proceeds without them.
-  - **AUDITOR PII scope** (DR-22/DR-12) before `R1-M3` RBAC implementation (conservative masked default proposed).
+  - **DR-27:** existing owner authorization permits `R1-M1` to proceed without audit artifacts provided their absence is explicitly documented in the `R1-M1` baseline (sanitized artifacts may still be added under `docs/audits/`).
+- **Before `R2-M2`:** `DR-02` operator visibility of farmer balances (OPEN; conservative default: withheld).
+- **Before enabling sensitive PII access (`AUDITOR`):** explicit owner approval of `AUDITOR` PII scope (`R1-M3` implements deny-by-default `AUDITOR` with masked synthetic views only).
 - **Block financial correctness:** DR-03, DR-04, DR-05, DR-14, DR-23, DR-24, DR-25 (DR-10, DR-11 decided).
 - **Block release:** DR-06, DR-07, DR-12, DR-15, DR-26, DR-28.
 
@@ -84,7 +90,7 @@ Phase 1 planning does not reclassify these. Under **DR-29**, items 2, 5 (roundin
 
 **Verified:** no audit report, audit-index or archive file exists in `origin/main` (file listing checked) or in the other remote branches. **Owner context:** your Phase 1 instruction refers to existing audit reports, so they are stated to exist outside the repository. Their contents have not been seen here. Every defect in [SYSTEM_ARCHITECTURE §9](SYSTEM_ARCHITECTURE.md#9-known-defect-register) is therefore **reported** and/or **statically observed**; **none is independently reproduced** until R1-M1 produces evidence.
 
-**Owner decision (DR-27):** add sanitized audit report, test results and defect remediation roadmap under `docs/audits/` (a separate owner-approved PR). R1-M1 may proceed without artifacts only if their absence is explicitly documented.
+**Owner decision (DR-27):** add sanitized audit report, test results and defect remediation roadmap under `docs/audits/` (a separate owner-approved PR). Existing owner authorization permits `R1-M1` to proceed without these artifacts provided their absence is explicitly documented in the `R1-M1` baseline report (no new owner upload is required to start `R1-M1`). `R1-M1` must classify each finding as *reported*, *statically observed*, *reproduced*, or *independently verified*, and never claim a finding is reproduced without actual test evidence.
 
 Add later, as reviewed and sanitized text files under a new `docs/audits/` folder (a separate owner-approved PR):
 

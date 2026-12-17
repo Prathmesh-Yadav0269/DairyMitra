@@ -1,7 +1,7 @@
 # DairyMitra — Phase 1 Approval Checklist
 
-- Owner and sole approver: **Prathmesh Yadav.** Status: **BLOCKER RECLASSIFICATION DOCUMENTED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.**
-- Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Under owner-authorized conservative reclassification ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)), items 2, 5-rounding, and 6 gate **G-B** (R2/R3), while items 8 and 9 gate **G-C** (real data/production). Formal R1 authorization (§F) remains **PENDING** owner sign-off.
+- Owner and sole approver: **Prathmesh Yadav.** Status: **DOCUMENTATION CONSISTENCY VERIFIED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.**
+- Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Under owner-authorized conservative reclassification ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)), items 2, 5-rounding, and 6 gate **G-B** (R2/R3), while items 8 and 9 gate **G-C** (real data/production). `DR-27` permits `R1-M1` to proceed without audit artifacts if their absence is explicitly documented in the `R1-M1` baseline. Formal R1 authorization (§F) remains **PENDING** owner sign-off.
 - No implementation, issue, PR merge or deployment exists. Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING**; no field validation or professional legal/CA confirmation has occurred.
 - Section B mirrors the gates in [DEVELOPMENT_ROADMAP §1](DEVELOPMENT_ROADMAP.md#1-approval-gates-authoritative), which is authoritative.
 
@@ -30,7 +30,7 @@
 | A7 | DR-22 role model and legacy-role mapping | **DECIDED** | Three canonical roles: `SECRETARY`, `OPERATOR`, `AUDITOR`; legacy-role migration must be explicit ([BUSINESS_RULES §1](BUSINESS_RULES.md#1-roles-and-authority-rules-br-role)) |
 | A8 | DR-27 audit artifacts | **DECIDED** | Add sanitized audit report, test results and defect remediation roadmap (exclude secrets, `.env`, DB files, credentials, real farmer data); R1-M1 may proceed without artifacts only if absence is explicitly documented |
 | A9 | DR-29 Phase 0 pre-development blockers | **DECIDED** | Preserve stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning |
-| A10 | Reclassified Phase 0 gates + formal R1 authorization | **READY FOR SIGN-OFF** | Items 2, 5-rounding, 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)); R1 sign-off (§F) pending |
+| A10 | Reclassified Phase 0 gates + formal R1 authorization | **READY FOR SIGN-OFF** | Items 2, 5-rounding, 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)); `DR-27` `R1-M1` baseline condition documented; R1 sign-off (§F) pending |
 
 ### B2. Required before a named later milestone (not before R1)
 
@@ -70,7 +70,7 @@ DR-17 (analyser/scale), DR-19 (farmer portal), DR-20 (authorship line in `docs/A
 
 ### C3. Proposed (awaiting your decision, not decided)
 
-Persistent idempotency key; ledger-based balances; adjustment-in-current-period for closed-period corrections (DR-25); Streamlit first for counter entry (DR-13); remaining role-detail rules (AUDITOR PII scope, legacy migration plan).
+Persistent idempotency key; ledger-based balances; adjustment-in-current-period for closed-period corrections (DR-25); Streamlit first for counter entry (DR-13); `OPERATOR` balance visibility withheld (`DR-02`); `AUDITOR` masked synthetic-data default (`DR-22`/`DR-12`) with actual PII disabled until approved; legacy migration plan.
 
 ### C4. Pending owner decisions
 
