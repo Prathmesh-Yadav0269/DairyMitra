@@ -123,3 +123,9 @@ Item 1 note: D1 fixes customer type and state. Single versus multi-society remai
 ## 7. Closure statement
 
 Desk research is complete and published. Field validation and professional confirmation are pending. Per the existing summary, feature development should not begin until items 1–9 are resolved. This document does not start Phase 1.
+
+## 8. Phase 0 Blocker Closure Addendum (2026-12-18)
+
+- **Owner G-A decisions recorded:** items 1 (`DR-01`), 3 (`DR-08`, `DR-22`; legal role details under item 9), 4 (`DR-09`), and 7 (`DR-11`) are resolved. Item 5 is partially resolved (`DR-10` Decimal128 persistence decided; commercial rounding policy remains **OPEN** under `DR-03`).
+- **Remaining blockers under `DR-29`:** items 2 (`DR-03`, `DR-05`), 5-rounding (`DR-03`), 6 (`DR-03`), 8 (`DR-07`), and 9 (`DR-12`) remain **OPEN** and still require real society documents, owner hosting/backup drill, or lawyer review.
+- **Full readiness assessment:** [PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS](../../docs/phase-1/PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md) — **PHASE 0 BLOCKER CLOSURE PARTIAL — R1 NOT YET AUTHORIZED.**

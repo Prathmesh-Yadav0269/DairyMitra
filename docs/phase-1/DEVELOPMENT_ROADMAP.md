@@ -69,7 +69,7 @@ P0-SUM classifies items 1–9 "must resolve before development". **Owner decisio
 | 8 backup target and restore drill | Must resolve before development (before real data) | DR-07 | **OPEN — blocks development under DR-29** |
 | 9 DPDP role and processor contract | Must resolve before development of production use | DR-12 | **OPEN — blocks development under DR-29** |
 
-Consequently, **R1 authorization remains PENDING** until items 2, 5 (rounding), 6, 8 and 9 are resolved or individually reviewed and explicitly reclassified with documented reasoning, and DR-27 artifacts (or explicit documentation of their absence) are handled.
+Consequently, **R1 authorization remains PENDING** (`PHASE 0 BLOCKER CLOSURE PARTIAL — R1 NOT YET AUTHORIZED`) until items 2, 5 (rounding), 6, 8 and 9 are resolved or individually reviewed and explicitly reclassified with documented reasoning, and DR-27 artifacts (or explicit documentation of their absence) are handled. See [PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md).
 
 ## 3. R1 — Foundation, Architecture and Security
 

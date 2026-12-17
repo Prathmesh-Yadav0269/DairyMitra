@@ -1,7 +1,7 @@
 # DairyMitra — Phase 1 Approval Checklist
 
-- Owner and sole approver: **Prathmesh Yadav.** Status: **OWNER DECISIONS RECORDED — R1 AUTHORIZATION PENDING.**
-- Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Formal R1 authorization remains **PENDING** under DR-29 until remaining Phase 0 pre-development blockers (or explicit documented reclassifications) and DR-27 artifact handling are complete.
+- Owner and sole approver: **Prathmesh Yadav.** Status: **PHASE 0 BLOCKER CLOSURE PARTIAL — R1 NOT YET AUTHORIZED.**
+- Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Formal R1 authorization remains **PENDING** under DR-29 until remaining Phase 0 pre-development blockers ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)) and DR-27 artifact handling are complete.
 - No implementation, issue, PR merge or deployment exists. Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING**; no field validation or professional legal/CA confirmation has occurred.
 - Section B mirrors the gates in [DEVELOPMENT_ROADMAP §1](DEVELOPMENT_ROADMAP.md#1-approval-gates-authoritative), which is authoritative.
 
