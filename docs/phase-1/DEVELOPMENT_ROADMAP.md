@@ -1,6 +1,6 @@
 # DairyMitra — Development Roadmap (Phase 1 Planning)
 
-- Owner and sole author: Prathmesh Yadav · Status: **Planning baseline approved; 8 G-A decisions recorded — R1 AUTHORIZATION PENDING.** **No dates or completion promises.** Progress is gated by exit conditions only.
+- Owner and sole author: Prathmesh Yadav · Status: **BLOCKER RECLASSIFICATION DOCUMENTED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.** **No dates or completion promises.** Progress is gated by exit conditions only.
 - Naming: **R1–R5** are delivery phases. Not to be confused with Phase 0/Phase 1 planning.
 - Totals: **5 phases, 13 milestones.** Issue groups use the label `R<n>-M<m>`; no issues exist yet.
 - Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING** ([closure](../../research/phase-0/PHASE_0_CLOSURE.md)).
@@ -33,7 +33,7 @@ All 8 G-A decisions are **RECORDED**; R1 authorization remains **PENDING** until
 | A7 | DR-22 role model and legacy-role mapping | **DECIDED** | Three canonical roles: `SECRETARY`, `OPERATOR`, `AUDITOR`; legacy-role migration must be explicit |
 | A8 | DR-27 audit artifacts | **DECIDED** | Add sanitized audit report, test results and defect remediation roadmap (no secrets, `.env`, DB files, credentials, real farmer data); R1-M1 may proceed without artifacts only if absence is explicitly documented |
 | A9 | DR-29 Phase 0 pre-development blockers | **DECIDED** | Preserve stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning |
-| A10 | Resolve or explicitly reclassify remaining Phase 0 blockers + formal R1 authorization | **PENDING** | Under DR-29, Phase 0 items 2, 5 (rounding), 6, 8, 9 (DR-03, DR-05, DR-07, DR-12) remain open blockers; R1 sign-off in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off) is pending |
+| A10 | Reclassified Phase 0 gates + formal R1 authorization | **READY FOR SIGN-OFF** | Items 2, 5 (rounding), 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)). Formal R1 sign-off in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off) is pending |
 
 ### Later gates
 
@@ -46,30 +46,31 @@ All 8 G-A decisions are **RECORDED**; R1 authorization remains **PENDING** until
 | When | Decisions |
 |---|---|
 | Recorded in G-A (DECIDED) | DR-01, 08, 09, 10, 11, 22, 27, 29 |
-| Phase 0 blockers preserved by DR-29 | DR-03, 05, 07, 12 (plus rounding policy under DR-03/10) — block development unless individually reviewed and explicitly reclassified |
+| Reclassified to G-B under DR-29 (blocks R2-M1/R3-M2) | DR-03, DR-05, commercial rounding policy (item 5), effective-dated rate rules (item 6) |
+| Reclassified to G-C under DR-29 (blocks real data / production) | DR-07 (item 8), DR-12 (item 9) |
 | Before a named milestone | R2-M1: DR-03, 04, 14, 24 · R2-M2: DR-02, 13 · R2-M3: DR-25 · R3-M2: DR-05, 23 · R3-M3: DR-15, 16 (if bank file wanted) · R4-M2: DR-18 · R5-M1: DR-21, 26 |
 | Before real data / release (G-C, G-D) | DR-06, 07, 12, 15, 28 |
 | May stay open (no current milestone depends on them) | DR-17, 19 (deferred past R5), DR-20 (any time; owner choice) |
 
 The operator-balance decision (R2-M2 row) is **not** a G-A item. It stays unresolved, and no screen or permission exposes farmer balances to operators until it is decided (BR-ROLE-04).
 
-## 2. Verifying Phase 0 "must resolve before development" blockers (DR-29)
+## 2. Reclassified Phase 0 "must resolve before development" blockers (DR-29)
 
-P0-SUM classifies items 1–9 "must resolve before development". **Owner decision (DR-29):** preserve the stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning. Verification against recorded decisions:
+P0-SUM classifies items 1–9 "must resolve before development". **Owner decision (DR-29):** preserve stricter Phase 0 blockers unless individually reviewed and explicitly reclassified with documented reasoning. Under owner authorization of conservative milestone gates ([PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)):
 
-| P0 item | Classification | Linked DR | Status after owner decisions |
+| P0 item | Original class | Linked DR | Reclassified gate / status |
 |---|---|---|---|
 | 1 scope (customer, state, single vs multi) | Must resolve before development | DR-01 | **RESOLVED** (D1 + DR-01 Option B) |
-| 2 one real society's rate chart, bye-laws, slip, books | Must resolve before development | DR-03, DR-05 | **OPEN — blocks development under DR-29** |
-| 3 operator and data-role model | Must resolve before development | DR-08, DR-22 | **RESOLVED** (DR-08 hosted pilot, DR-22 3 roles; legal role details under DR-12 remain OPEN) |
+| 2 one real society's rate chart, bye-laws, slip, books | Must resolve before development | DR-03, DR-05 | **G-B** — blocks R2-M1/R3-M2; R1 builds configurable schema on synthetic fixtures only |
+| 3 operator and data-role model | Must resolve before development | DR-08, DR-22 | **RESOLVED** (DR-08 hosted pilot, DR-22 3 roles; legal role details under item 9; AUDITOR PII OPEN) |
 | 4 tenancy model | Must resolve before development | DR-09 | **RESOLVED** (DR-09 shared DB + `society_id`) |
-| 5 money storage and rounding | Must resolve before development | DR-10, DR-03 | **PARTIAL** (Decimal128 decided; exact rounding policy **OPEN** under DR-03, blocks under DR-29) |
-| 6 effective-dated rate model and override rule | Must resolve before development | DR-03 | **OPEN — blocks development under DR-29** |
+| 5 money storage and rounding | Must resolve before development | DR-10, DR-03 | **PARTIAL / G-B** — Decimal128 **RESOLVED** for R1; commercial rounding policy **G-B** before R2/R3 |
+| 6 effective-dated rate model and override rule | Must resolve before development | DR-03 | **G-B** — R1 builds schema/date-lookup plumbing; pricing rules blocked until R2-M1 |
 | 7 transaction approach | Must resolve before development | DR-11 | **RESOLVED** (DR-11 replica set + transactions) |
-| 8 backup target and restore drill | Must resolve before development (before real data) | DR-07 | **OPEN — blocks development under DR-29** |
-| 9 DPDP role and processor contract | Must resolve before development of production use | DR-12 | **OPEN — blocks development under DR-29** |
+| 8 backup target and restore drill | Must resolve before development (before real data) | DR-07 | **G-C** — blocks real data / production; R1 uses synthetic data only |
+| 9 DPDP role and processor contract | Must resolve before development of production use | DR-12 | **G-C** — blocks real data / production; R1 implements privacy-by-design on synthetic data |
 
-Consequently, **R1 authorization remains PENDING** (`PHASE 0 BLOCKER CLOSURE PARTIAL — R1 NOT YET AUTHORIZED`) until items 2, 5 (rounding), 6, 8 and 9 are resolved or individually reviewed and explicitly reclassified with documented reasoning, and DR-27 artifacts (or explicit documentation of their absence) are handled. See [PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md).
+Consequently, **R1 is READY FOR EXPLICIT OWNER AUTHORIZATION** (technical foundations on synthetic data only; no real farmer data, no production pricing, no production deployment). Formal sign-off in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off) is still required before R1 coding starts.
 
 ## 3. R1 — Foundation, Architecture and Security
 

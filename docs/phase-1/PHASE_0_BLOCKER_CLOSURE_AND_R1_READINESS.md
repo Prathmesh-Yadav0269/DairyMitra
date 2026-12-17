@@ -1,54 +1,97 @@
-# DairyMitra — Phase 0 Blocker Closure & R1 Readiness Assessment
+# DairyMitra — Phase 0 Blocker Reclassification & R1 Readiness Assessment
 
-- Owner and sole author: Prathmesh Yadav · Date: 2026-12-18 · Status: **PHASE 0 BLOCKER CLOSURE PARTIAL — R1 NOT YET AUTHORIZED.**
-- Basis: `origin/main` (`be1af71`), [PHASE_0_CLOSURE](../../research/phase-0/PHASE_0_CLOSURE.md), Phase 0 docs 01–09 and summary, Phase 1 pack (`docs/phase-1/`). No new broad research cycle was run; no society documents or legal opinions were fabricated.
+- Owner and sole author: Prathmesh Yadav · Date: 2026-12-18 · Status: **BLOCKER RECLASSIFICATION DOCUMENTED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.**
+- Basis: `origin/main` (`ef19a1b`), [PHASE_0_CLOSURE](../../research/phase-0/PHASE_0_CLOSURE.md), Phase 0 docs 01–09, Phase 1 pack (`docs/phase-1/`).
+- Owner authorization basis: Prathmesh Yadav explicitly authorized proceeding with conservative milestone-gate recommendations where a documented later gate can safely replace a global pre-development gate, without supplying real society documents, rate charts, bye-laws, interviews, or external evidence for this planning exercise. **DR-29 remains active** as a safeguard against silently bypassing unresolved blockers.
+- **No external validation claimed:** actual society practices, legal requirements, hosting safeguards, and commercial policies have **not** been externally validated. Readiness documentation is **not** authorization to implement.
 
 ## 1. Preserved G-A owner decisions (unchanged)
 
-DR-01 (Option B: one society initially, tenant-ready `society_id`), DR-08 (hosted pilot; legal controller/processor duties need professional review), DR-09 (shared DB with strict tenant isolation), DR-10 (Decimal128 + decimal arithmetic; exact rounding policy needs society rules), DR-11 (MongoDB replica set + multi-document transactions + idempotency/conditional updates/audit), DR-22 (`SECRETARY`, `OPERATOR`, `AUDITOR`; explicit legacy-role migration), DR-27 (sanitized audit artifacts; exclude secrets/PII; R1-M1 proceeds without only if absence explicitly documented), DR-29 (preserve stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented rationale). DR-02 (operator balance visibility) and `AUDITOR` PII access remain **OPEN**.
+- `DR-01`: Option B — one society initially, tenant-ready architecture using `society_id`.
+- `DR-08`: Hosted pilot operating model; legal controller/processor responsibilities require professional review.
+- `DR-09`: Shared database with strict tenant isolation through authorization, repository queries and indexes.
+- `DR-10`: `Decimal128` persistence and decimal arithmetic; exact rounding policy must follow validated society rules.
+- `DR-11`: Replica-set-backed multi-document transactions, combined with idempotency, conditional updates and audit.
+- `DR-22`: Canonical roles `SECRETARY`, `OPERATOR` and `AUDITOR`; legacy-role migration must be explicit.
+- `DR-27`: Sanitized audit artifacts in scope (exclude secrets, `.env`, DB files, credentials, real farmer data); R1-M1 may proceed without artifacts only if absence is explicitly documented.
+- `DR-29`: Preserve stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented rationale.
 
-## 2. Assessment of the five remaining Phase 0 blockers
+## 2. Reclassified Phase 0 blockers (under DR-29)
 
-Categories: **A** resolved from existing evidence · **B** resolved via targeted authoritative research · **C** requires actual society documents, field validation or owner confirmation · **D** requires professional legal/accounting review · **E** safely deferrable with rationale.
+### Item 2 — One real society's rate chart, bye-laws, slip and books (`DR-03`, `DR-05`)
+- **Original classification:** Must resolve before development.
+- **New milestone gate:** Mandatory gate **G-B** before **R2** pricing (`R2-M1`) and **R3** billing/deduction/approval (`R3-M2`) implementation.
+- **Owner authorization basis:** Conservative reclassification authorized under DR-29.
+- **Rationale:** R1 builds technical foundations only (tenancy, Decimal128, transactions, idempotency, audit, RBAC) using synthetic fixtures; no society-specific pricing or bye-law rule is encoded in R1.
+- **R1 allowed:** Configurable pricing and society-policy structures (`rate_engine` interfaces, configurable `rounding_policy`, `societies` settings schema) tested with clearly labelled synthetic fixtures.
+- **Prohibited:** Inventing a universal Indian dairy rate chart or society bye-laws; activating production pricing based on invented sample values.
+- **Acceptance criteria & evidence for G-B:** Validated society configuration (rate chart/formula, bye-laws, slip/register formats, deduction/approval authority) and explicit owner acceptance before R2-M1/R3-M2 coding.
 
-| P0 # | Exact title (`PHASE_0_CLOSURE.md` §6) | Linked DR | Category | Current status | Evidence & missing dependency | Blocks R1 under DR-29? |
-|---|---|---|---|---|---|---|
-| **2** | One real society's rate chart, bye-laws, slip and books | DR-03, DR-05 | **C** | **OPEN** | P0-09 §2.2 confirms no real society artefacts were seen. Missing: anonymised rate chart, bye-laws, slip, registers, deduction/approval rules, 2 observed sessions. | **Yes** (until provided or explicitly reclassified to R2-M1/R3-M2) |
-| **5** | Money storage type and rounding policy | DR-10, DR-03 | **A** (storage) / **C** (rounding) | **PARTIAL** | Technical storage (`Decimal128`, `Decimal`) **RESOLVED** by DR-10 (P0-S9). Commercial rounding policy (rate/entry/day/bill points, mode, scale) **OPEN**: existing `ROUND_HALF_UP` 2 dp (P0-06 T6) is unvalidated against real society rules (P0-03 §1.3). | **Yes** for rounding policy (until DR-03 validated or reclassified) |
-| **6** | Effective-dated rate model and manual-override rule | DR-03 | **C** | **OPEN** | Existing `resolve_applicable_rate` takes no date (P0-06 T7, DEF-08). Technical `rate_charts` + `rate_snapshot` design proposed, but actual pricing method (linear vs 2-D grid vs per-kg) and override rules require society documents (P0-09 §3.3). | **Yes** (until DR-03 validated or explicitly reclassified to R2-M1) |
-| **8** | Backup target and restore drill | DR-07 | **C** | **OPEN** | Local `.mongodb_data/` has no backup script (P0-06 T12); Atlas Free has no production backups (P0-S6). Missing: owner hosting/budget choice (DR-07) and an executed restore drill on target DB. | **Yes** under DR-29 (Phase 0 scoped it "before any real data"; needs explicit reclassification if R1 uses synthetic data only) |
-| **9** | DPDP role and processor contract | DR-12 | **D** | **OPEN** | DPDP Rules 2025 verified (P0-S19; main duties ~13 May 2027). DR-08 hosted pilot implies society = Data Fiduciary, operator = Data Processor, but legal confirmation and processor contract require a lawyer (P0-05 §10, §11.2). | **Yes** under DR-29 (Phase 0 scoped it "before development of production use"; needs explicit reclassification if R1 is non-production/synthetic) |
+### Item 5 — Money storage type and rounding policy (`DR-10`, `DR-03`)
+- **Original classification:** Must resolve before development.
+- **New milestone gate:** Technical storage (`Decimal128` + `Decimal`) is **RESOLVED for R1** (`DR-10`). Commercial rounding policy is reclassified to mandatory gate **G-B** before **R2** pricing (`R2-M1`) and **R3** billing/payment calculations (`R3-M2`/`R3-M3`).
+- **Owner authorization basis:** `DR-10` + conservative reclassification under DR-29.
+- **Rationale:** Exact decimal storage and arithmetic are architectural invariants independent of society rounding choices, whereas rounding points (rate, entry, day, bill), mode, and scale are society commercial rules (P0-03 §1.3).
+- **R1 allowed:** Implement `Decimal128` persistence, `decimal.Decimal` arithmetic (`src/domain/money.py`), and a configurable `rounding_policy` object explicitly distinguishing **internal precision**, **calculation precision**, **persisted precision**, and **displayed rounding**.
+- **Prohibited:** Silently assuming existing `ROUND_HALF_UP` (2 dp) behavior is the approved commercial rule; enabling production billing or payment calculations without society-specific rounding confirmation.
+- **Acceptance criteria & evidence for G-B:** Confirmed commercial `rounding_policy` (points, mode, scale) and golden-value reconciliation tests before R2/R3 billing and payment enablement.
 
-## 3. All DR-29 pre-development gates (Phase 0 items 1–9)
+### Item 6 — Effective-dated rate model and manual-override rule (`DR-03`)
+- **Original classification:** Must resolve before development.
+- **New milestone gate:** Mandatory gate **G-B** before **R2** pricing (`R2-M1`) and correction (`R2-M3`) implementation.
+- **Owner authorization basis:** Conservative reclassification authorized under DR-29.
+- **Rationale:** Schema and date-lookup plumbing can be designed in R1 without hardcoding unvalidated pricing methods or override rules.
+- **R1 allowed:** Architecture and data model for effective-dated, versioned `rate_charts` and `rate_snapshot`.
+- **Prohibited:** Implementing or activating final society pricing rules without validated society inputs; applying today's rate retroactively without an explicit approved rule.
+- **Acceptance criteria & evidence for G-B:** Rate effective dates, historical calculation behavior, override authority, mandatory reasons, and audit history specified and accepted before R2 pricing implementation.
 
-| P0 # | Item | Category | Status | Blocks R1? |
-|---|---|---|---|---|
-| 1 | First customer type, state, single vs multi-society | **A** (owner D1 + DR-01) | **RESOLVED** | No |
-| 2 | One real society's rate chart, bye-laws, slip and books | **C** | **OPEN** | **Yes** |
-| 3 | Operator and data-role model (hosted service vs society-run) | **A** (owner DR-08, DR-22) | **RESOLVED** (legal role details under item 9) | No |
-| 4 | Tenancy model | **A** (owner DR-09) | **RESOLVED** | No |
-| 5 | Money storage type and rounding policy | **A** (Decimal128) / **C** (rounding) | **PARTIAL** | **Yes** (rounding) |
-| 6 | Effective-dated rate model and manual-override rule | **C** | **OPEN** | **Yes** |
-| 7 | Transaction approach (replica set or compensating entries) | **A** (owner DR-11) | **RESOLVED** | No |
-| 8 | Backup target and restore drill | **C** | **OPEN** | **Yes** (unless reclassified to G-C) |
-| 9 | DPDP role and processor contract | **D** | **OPEN** | **Yes** (unless reclassified to G-C) |
+### Item 8 — Backup target and restore drill (`DR-07`)
+- **Original classification:** Must resolve before development (before any real data).
+- **New milestone gate:** Mandatory gate **G-C** before **any real farmer data or production use** (not a blocker to isolated R1 development on synthetic data).
+- **Owner authorization basis:** Conservative reclassification authorized under DR-29 (matches Phase 0's own "before any real data" scope).
+- **Rationale:** Synthetic/test R1 development carries no real farmer data risk; production hosting and restore drills require target environment provisioning.
+- **Hosting & backup assessment:** Permanent free production hosting is **not** feasible: Streamlit Community Cloud sleeps after 12 h idle (P0-S2) and Atlas Free has private-preview-only backups, no private endpoints, and 30-day idle pause (P0-S6). Recommended production target: managed paid MongoDB replica set (e.g., Atlas Flex/Dedicated) or self-managed replica set with off-site encrypted backups.
+- **R1 allowed:** Isolated R1 development on synthetic/test data; backup/restore script tooling and dry-run testing on synthetic data (`R1-M3`).
+- **Prohibited:** Storing real farmer/society data; claiming a backup or restore drill has passed unless actually executed.
+- **Acceptance criteria & evidence for G-C:** Hosting target selected; backup frequency (e.g., daily automated + pre-migration), retention, encryption at rest/in transit, access control, and RPO/RTO recovery objectives documented; and a **documented restore drill actually executed and passed** before real data is used.
 
-## 4. Audit-artifact availability (DR-27)
+### Item 9 — DPDP role and processor contract (`DR-12`)
+- **Original classification:** Must resolve before development of production use.
+- **New milestone gate:** Mandatory gate **G-C** before **production use or real personal-data processing**.
+- **Owner authorization basis:** Conservative reclassification authorized under DR-29 (matches Phase 0's "before development of production use" scope).
+- **Rationale:** Security and privacy-by-design controls can be built in R1 on synthetic data; legal agreements and Data Fiduciary/Processor confirmation are needed before processing real personal data.
+- **R1 allowed:** Privacy-by-design, data minimization, access control, auditability, and secure secret handling on synthetic/test data.
+- **Prohibited:** Processing real personal data; providing legal certification or claiming DPDP compliance solely from reading the Act and Rules.
+- **Acceptance criteria & evidence for G-C:** Professional legal review of Data Fiduciary/Processor relationship under DR-08, signed processor agreement, retention schedule (`DR-28`), and DPDP Rule 6/7 safeguards verified before real personal data or production use.
 
-**Verified absent** from `origin/main` (`be1af71`) and all remote branches. Required sanitized artifacts under `docs/audits/` (separate owner-approved PR; no `.env`, `.venv`, `.mongodb_data`, dumps, backups, credentials, real farmer data, or unreviewed ZIPs):
-1. `AUDIT_INDEX.md` (report dates, producer, audited commit, OS/Python/MongoDB versions).
-2. Sanitized findings documents.
-3. Sanitized test/command output summaries.
-4. Defect remediation roadmap and dependency/vulnerability scan summaries.
+## 3. Unresolved permission decisions (`DR-02` and `AUDITOR` PII)
 
-R1-M1 baseline inspection/reproduction cannot begin until Prathmesh either adds these sanitized artifacts or explicitly records in writing that R1-M1 proceeds without them.
+Both remain **OPEN (not owner-approved decisions)**. Conservative recommended defaults:
+- `OPERATOR` (`DR-02`): cannot view farmer financial balances unless explicitly authorized (`farmer_balance:read` withheld by default). Must be finalized before `R2-M2`.
+- `AUDITOR` PII access (`DR-22` / `DR-12`): read-only access with minimum necessary personal information and masking by default. Must be finalized before `R1-M3` RBAC implementation (or implemented under this masked default if owner approves).
+- `SECRETARY`: retains authorized operational oversight (`D2`, `D5`).
 
-## 5. R1 readiness verdict & required owner actions
+## 4. R1 scope, exclusions & readiness verdict
 
-**Verdict:** `PHASE 0 BLOCKER CLOSURE PARTIAL — R1 NOT YET AUTHORIZED.`
+**R1 Scope (if authorized by owner):**
+1. Baseline verification and defect reproduction (`R1-M1`) using synthetic/test data (and `DR-27` artifact handling or explicit written absence record).
+2. Tenant-isolation foundation (`society_id` in session/context, service auth, repo queries, indexes).
+3. `Decimal128` and `decimal.Decimal` arithmetic foundation (distinguishing internal, calculation, persisted, and displayed precision).
+4. Replica-set transaction foundation (`with_transaction`).
+5. Idempotency (`idempotency_keys` + persistent session key) and conditional financial updates.
+6. Audit integrity (`entry_revisions`, `ledger_entries`, append-only `audit_logs`).
+7. `SECRETARY`, `OPERATOR`, and `AUDITOR` role implementation, subject to documented permission decisions (`DR-02`, `AUDITOR` PII).
+8. Automated tests for security, concurrency, tenant isolation, and financial integrity on a real MongoDB replica set.
 
-Required before R1 authorization (`PHASE_1_APPROVAL_CHECKLIST.md` §F):
-1. **Provide real society evidence** for items 2, 5 (rounding), and 6 (DR-03, DR-05), **or** individually review and explicitly reclassify them with documented rationale to gate R2-M1/R3-M2 (keeping R1 strictly synthetic-only technical foundations).
-2. **Resolve or explicitly reclassify** items 8 (DR-07 backup/restore drill) and 9 (DR-12 lawyer review/processor contract) with documented rationale (e.g., strictly gating `G-C` before any real/production data).
-3. **Fulfil DR-27:** add the sanitized audit report, test results, and defect remediation roadmap under `docs/audits/`, or record in writing that R1-M1 proceeds without them.
-4. **Sign off** `PHASE_1_APPROVAL_CHECKLIST.md` §F.
+**Explicitly excluded from R1:**
+- Final society-specific milk pricing.
+- Production billing based on invented rates.
+- Real farmer data.
+- Production deployment.
+- Claims of legal compliance.
+- Any unverified backup/restore guarantee.
+
+**Audit artifacts (`DR-27`):** Still absent from `origin/main`. R1-M1 requires either sanitized artifacts under `docs/audits/` or explicit owner confirmation that R1-M1 proceeds without them.
+
+**Verdict:** `BLOCKER RECLASSIFICATION DOCUMENTED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.`
+R1 implementation is **not** authorized until Prathmesh Yadav reviews this PR and explicitly signs off `PHASE_1_APPROVAL_CHECKLIST.md` §F.
