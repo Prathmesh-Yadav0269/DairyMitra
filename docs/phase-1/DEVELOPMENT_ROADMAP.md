@@ -1,6 +1,6 @@
 # DairyMitra — Development Roadmap (Phase 1 Planning)
 
-- Owner and sole author: Prathmesh · Status: **PROPOSED — not approved.** **No dates or completion promises.** Progress is gated by exit conditions only.
+- Owner and sole author: Prathmesh Yadav · Status: **Planning baseline approved; 8 G-A decisions recorded — R1 AUTHORIZATION PENDING.** **No dates or completion promises.** Progress is gated by exit conditions only.
 - Naming: **R1–R5** are delivery phases. Not to be confused with Phase 0/Phase 1 planning.
 - Totals: **5 phases, 13 milestones.** Issue groups use the label `R<n>-M<m>`; no issues exist yet.
 - Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING** ([closure](../../research/phase-0/PHASE_0_CLOSURE.md)).
@@ -18,19 +18,22 @@
 
 [PHASE_1_APPROVAL_CHECKLIST §B](PHASE_1_APPROVAL_CHECKLIST.md) mirrors this section. If they differ, this section is wrong and must be fixed in the same PR.
 
-### G-A — before any R1 coding (all must be done)
+### G-A — before any R1 coding
 
-| # | Prerequisite |
-|---|---|
-| A1 | Owner approves this planning pack (checklist §F). Not yet given. |
-| A2 | DR-01 single vs multi-society |
-| A3 | DR-08 business and data role |
-| A4 | DR-09 tenant isolation mechanism |
-| A5 | DR-10 money storage type and rounding mechanism |
-| A6 | DR-11 transaction approach |
-| A7 | DR-22 role model and legacy-role mapping |
-| A8 | DR-27 answered: owner either adds sanitized audit artifacts or states in writing that R1-M1 proceeds without them |
-| A9 | DR-29 owner accepts the interpretation of the Phase 0 "must resolve before development" gate (§2 below) |
+All 8 G-A decisions are **RECORDED**; R1 authorization remains **PENDING** until A10 and formal sign-off are complete:
+
+| # | Prerequisite | Status | Recorded decision / remaining requirement |
+|---|---|---|---|
+| A1 | Owner approves Phase 1 planning baseline | **DONE** | Baseline approved by Prathmesh Yadav |
+| A2 | DR-01 single vs multi-society | **DECIDED** | Option B: one society initially, tenant-ready architecture using `society_id` |
+| A3 | DR-08 business and data role | **DECIDED** | Hosted pilot as initial operating model; legal controller/processor duties subject to professional review (DR-12) |
+| A4 | DR-09 tenant isolation mechanism | **DECIDED** | Shared database with strict tenant isolation through authorization, repository queries and indexes |
+| A5 | DR-10 money storage type and rounding mechanism | **DECIDED** | MongoDB Decimal128 and decimal arithmetic; exact rounding policy remains subject to society rules (DR-03) |
+| A6 | DR-11 transaction approach | **DECIDED** | MongoDB replica set supporting multi-document transactions |
+| A7 | DR-22 role model and legacy-role mapping | **DECIDED** | Three canonical roles: `SECRETARY`, `OPERATOR`, `AUDITOR`; legacy-role migration must be explicit |
+| A8 | DR-27 audit artifacts | **DECIDED** | Add sanitized audit report, test results and defect remediation roadmap (no secrets, `.env`, DB files, credentials, real farmer data); R1-M1 may proceed without artifacts only if absence is explicitly documented |
+| A9 | DR-29 Phase 0 pre-development blockers | **DECIDED** | Preserve stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning |
+| A10 | Resolve or explicitly reclassify remaining Phase 0 blockers + formal R1 authorization | **PENDING** | Under DR-29, Phase 0 items 2, 5 (rounding), 6, 8, 9 (DR-03, DR-05, DR-07, DR-12) remain open blockers; R1 sign-off in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off) is pending |
 
 ### Later gates
 
@@ -42,28 +45,31 @@
 
 | When | Decisions |
 |---|---|
-| Before R1 coding (G-A) | DR-01, 08, 09, 10, 11, 22, 27, 29 |
+| Recorded in G-A (DECIDED) | DR-01, 08, 09, 10, 11, 22, 27, 29 |
+| Phase 0 blockers preserved by DR-29 | DR-03, 05, 07, 12 (plus rounding policy under DR-03/10) — block development unless individually reviewed and explicitly reclassified |
 | Before a named milestone | R2-M1: DR-03, 04, 14, 24 · R2-M2: DR-02, 13 · R2-M3: DR-25 · R3-M2: DR-05, 23 · R3-M3: DR-15, 16 (if bank file wanted) · R4-M2: DR-18 · R5-M1: DR-21, 26 |
 | Before real data / release (G-C, G-D) | DR-06, 07, 12, 15, 28 |
 | May stay open (no current milestone depends on them) | DR-17, 19 (deferred past R5), DR-20 (any time; owner choice) |
 
 The operator-balance decision (R2-M2 row) is **not** a G-A item. It stays unresolved, and no screen or permission exposes farmer balances to operators until it is decided (BR-ROLE-04).
 
-## 2. Reconciling Phase 0 "must resolve before development" (items 1–9)
+## 2. Verifying Phase 0 "must resolve before development" blockers (DR-29)
 
-P0-SUM classifies items 1–9 "must resolve before development" and says Phase 1 (planning, no feature build) can begin and feature development should wait. This pack **proposes** the following reading (DR-29, owner decision):
+P0-SUM classifies items 1–9 "must resolve before development". **Owner decision (DR-29):** preserve the stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning. Verification against recorded decisions:
 
-| P0 item | Resolved or gated by |
-|---|---|
-| 1 scope | D1 approved; single vs multi via DR-01 in G-A |
-| 3 data role | DR-08 in G-A |
-| 4 tenancy | DR-09 in G-A |
-| 5 money | DR-10 in G-A; society rounding values via DR-03 before R2-M1 |
-| 7 transactions | DR-11 in G-A |
-| 2 society artefacts, 6 rate model | G-B before any pricing implementation |
-| 8 backup, 9 DPDP role | G-C before real data or production use |
+| P0 item | Classification | Linked DR | Status after owner decisions |
+|---|---|---|---|
+| 1 scope (customer, state, single vs multi) | Must resolve before development | DR-01 | **RESOLVED** (D1 + DR-01 Option B) |
+| 2 one real society's rate chart, bye-laws, slip, books | Must resolve before development | DR-03, DR-05 | **OPEN — blocks development under DR-29** |
+| 3 operator and data-role model | Must resolve before development | DR-08, DR-22 | **RESOLVED** (DR-08 hosted pilot, DR-22 3 roles; legal role details under DR-12 remain OPEN) |
+| 4 tenancy model | Must resolve before development | DR-09 | **RESOLVED** (DR-09 shared DB + `society_id`) |
+| 5 money storage and rounding | Must resolve before development | DR-10, DR-03 | **PARTIAL** (Decimal128 decided; exact rounding policy **OPEN** under DR-03, blocks under DR-29) |
+| 6 effective-dated rate model and override rule | Must resolve before development | DR-03 | **OPEN — blocks development under DR-29** |
+| 7 transaction approach | Must resolve before development | DR-11 | **RESOLVED** (DR-11 replica set + transactions) |
+| 8 backup target and restore drill | Must resolve before development (before real data) | DR-07 | **OPEN — blocks development under DR-29** |
+| 9 DPDP role and processor contract | Must resolve before development of production use | DR-12 | **OPEN — blocks development under DR-29** |
 
-Under this reading, R1 builds **technical foundations only** (no user-facing dairy features and no society rule encoded). If the owner rejects this reading, all of P0 items 1–9 move into G-A and R1 waits.
+Consequently, **R1 authorization remains PENDING** until items 2, 5 (rounding), 6, 8 and 9 are resolved or individually reviewed and explicitly reclassified with documented reasoning, and DR-27 artifacts (or explicit documentation of their absence) are handled.
 
 ## 3. R1 — Foundation, Architecture and Security
 

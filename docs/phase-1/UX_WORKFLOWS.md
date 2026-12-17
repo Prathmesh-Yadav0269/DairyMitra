@@ -4,7 +4,7 @@
 
 ## 1. Navigation (PROPOSED)
 
-Roles: SECRETARY, OPERATOR, read-only AUDITOR (proposed, DR-22; AUDITOR sees Reports and Audit history only). Role-filtered sidebar; default language chosen per user (en/hi/mr, EXISTING catalogue `src/core/i18n.py`).
+Roles: SECRETARY, OPERATOR, read-only AUDITOR (DECIDED, DR-22; AUDITOR sees Reports and Audit history only). Role-filtered sidebar; default language chosen per user (en/hi/mr, EXISTING catalogue `src/core/i18n.py`).
 
 | Group | Secretary | Operator |
 |---|---|---|
