@@ -53,6 +53,10 @@ You will be prompted securely for the password (or supply `BOOTSTRAP_ADMIN_PASSW
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
+- **Local Login URL:** `http://localhost:8501`
+- **Admin Username:** `admin` *(never store or commit plaintext passwords in `README.md` or version control)*
+- **Changing the Admin Password:** DairyMitra does not currently expose a self-service password-change form in the UI. To rotate the `admin` password locally, run an interactive one-off Python command using the virtual environment's `hash_password()` helper (`src/security/password.py`) to update `password_hash`, reset `failed_login_attempts`/`locked_until`, and call `SessionRepository.revoke_all_for_user()` on `dairymitra_db`.
+
 ### 6. Run automated tests
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
