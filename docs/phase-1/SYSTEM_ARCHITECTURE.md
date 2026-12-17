@@ -88,7 +88,7 @@ Validation: MongoDB `$jsonSchema` validators per collection: money fields (amoun
 - **Calculation:** Python `decimal.Decimal` with an explicit context in `src/domain/money.py`. Convert at the boundary only: `Decimal(str(user_input))` (never from a float) in; `Decimal128(Decimal)` to the database; `Decimal` back out. No `float()` on money in services, repositories or reports. Existing `float(...)` persistence is DEF-07.
 - **Aggregation and reports:** sum in MongoDB aggregation on Decimal128 or in Python `Decimal`; confirm decimal `$sum` behaviour on MongoDB 8.2.3 in R1-M1. Display formatting happens last. Exports write decimal strings, not floats.
 - **Not money:** analytics/forecasting may use numpy/pandas floats for *estimates*. Their output is advisory and never written into ledger, bill or payment fields.
-- **Rounding:** an explicit `rounding_policy` object (rounding points: rate, entry amount, day, bill; mode; scale). The existing code uses ROUND_HALF_UP to 2 places (P0-06 T6), which is **not** asserted to be any society's rule. The actual values are an owner/business decision (DR-03, DR-10). No real-money release without it; tests before then use synthetic fixtures labelled as such. One policy object is read by services, persistence and reports so all three agree.
+- **Rounding & precision:** an explicit `rounding_policy` object (rounding points: rate, entry amount, day, bill; mode; scale) must distinguish **internal precision**, **calculation precision**, **persisted precision** (`Decimal128`), and **displayed rounding**. The existing code uses `ROUND_HALF_UP` to 2 places (P0-06 T6), which is **not** assumed to be the approved commercial rule. Actual commercial rounding values require society confirmation (**G-B**, DR-03) before R2/R3 billing and payment calculations are enabled; R1 uses labelled synthetic fixtures. One policy object is read by services, persistence and reports so all three agree.
 
 ### 6.2 Transactions (DR-11 DECIDED; **not implemented or tested**)
 
@@ -145,7 +145,7 @@ Service contract: `submit(payload, idempotency_key)` where `scope` names the ope
 | Secrets | Env or Streamlit secrets; none in git; `.env` ignored (EXISTING); secret-scan in CI | PROPOSED |
 | Transport | TLS to DB and app beyond localhost | PROPOSED |
 | Audit | Append-only, redacted; export to external storage periodically | EXISTING + PROPOSED |
-| Backup/restore | Scheduled `mongodump` or Atlas snapshot to separate storage; monthly restore drill on a copy; not inside project folder | PROPOSED; target DR-07 |
+| Backup/restore | Scheduled off-site encrypted backup (managed Atlas Flex/Dedicated or self-managed replica set), retention & RPO/RTO defined, monthly restore drill on a copy; not inside project folder | PROPOSED; mandatory gate **G-C** (DR-07) before real data |
 | Privacy | Society likely fiduciary and DairyMitra processor (P0-05 §2.3, **needs professional confirmation**, DR-12); DPDP main duties from about 13 May 2027 (P0-SUM); breach-report ≤ 72 h (Rule 7, verified P0-S19) | OPEN |
 | Dependencies | Lockfile with hashes, Dependabot/pip-audit | PROPOSED |
 

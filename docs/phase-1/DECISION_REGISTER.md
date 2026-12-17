@@ -9,17 +9,17 @@
 | ID | Status | Question | Impact | Options | Decision / Proposal | Input from | Needed by | Blocks |
 |---|---|---|---|---|---|---|---|---|
 | DR-01 | **DECIDED** | Single-society or multi-society? | Schema, auth, hosting, support | A single, no `society_id`; B single deployment, `society_id` everywhere; C full multi-tenant operation | **Owner decision (Option B):** one society initially, tenant-ready architecture using `society_id`. | Prathmesh | G-A | ARCH |
-| DR-02 | OPEN | May operators see farmer balances? (also: the amount of the entry just saved) | Privacy, trust, UI | A never; B only the just-saved entry's amount; C full balance | **UNRESOLVED, no recommendation recorded as a decision.** Interim: `farmer_balance:read` is not granted to OPERATOR in any plan until you decide. Note: legacy `OPERATOR_STAFF` currently holds `farmer_payments:read` (static) | Society secretary, Prathmesh | Before R2-M2 | DEV |
-| DR-03 | OPEN | Actual rate chart and pricing rules (method, units, rounding, repeat pours, rejection) | Every amount | A linear formula (existing); B 2-D grid; C per-kg price; D union-supplied chart import | **Decide only from the real chart**; build `rate_engine` method-pluggable; start with A as synthetic-labelled | Real society documents | Phase 0 blocker (DR-29) / Before R2-M1 | FIN, DEV |
+| DR-02 | OPEN | May operators see farmer balances? (also: the amount of the entry just saved) | Privacy, trust, UI | A never; B only the just-saved entry's amount; C full balance | *Proposed conservative default (NOT approved):* `OPERATOR` cannot view farmer financial balances unless explicitly authorized (`farmer_balance:read` withheld). Must be finalized before R2-M2. Note: legacy `OPERATOR_STAFF` currently holds `farmer_payments:read` (static) | Society secretary, Prathmesh | Before R2-M2 | DEV |
+| DR-03 | OPEN | Actual rate chart and pricing rules (method, units, rounding, repeat pours, rejection) | Every amount | A linear formula (existing); B 2-D grid; C per-kg price; D union-supplied chart import | **Reclassified under DR-29 to mandatory gate G-B (before R2-M1/R3-M2).** R1 builds configurable `rate_engine` and `rounding_policy` interfaces with synthetic fixtures only; no invented commercial rules or production pricing | Real society documents | G-B (before R2-M1) | FIN, DEV |
 | DR-04 | OPEN | Cow/buffalo specific rules | Charts, validation ranges | A separate charts and ranges per type; B one chart | *Proposed:* **A**; no FSSAI constants hardcoded | Society, FSSAI text | R2-M1 | FIN |
-| DR-05 | OPEN | Bye-laws, payment practices, approval authority (advances, deductions, large payments) | Approval workflow, limits | A secretary only; B secretary + committee approval record; C configurable | *Proposed:* **A until bye-laws seen**; schema holds approval fields | Bye-laws, secretary | Phase 0 blocker (DR-29) / R3-M2 | FIN |
+| DR-05 | OPEN | Bye-laws, payment practices, approval authority (advances, deductions, large payments) | Approval workflow, limits | A secretary only; B secretary + committee approval record; C configurable | **Reclassified under DR-29 to mandatory gate G-B (before R3-M2).** R1 builds configurable policy schema only | Bye-laws, secretary | G-B (before R3-M2) | FIN |
 | DR-06 | OPEN | Maharashtra cooperative legal requirements (registers, electronic books, audit, retention) | Report formats, legal claims | A build to statute after professional advice; B generic reports labelled "management" | *Proposed:* **B now, A later** | Cooperative-law professional / registrar docs | G-D | REL |
-| DR-07 | OPEN | Hosting, DB persistence, backup/recovery | Data loss risk, cost | A Streamlit Cloud + Atlas Free (prototype only); B paid Atlas with backups; C self-managed replica set on VPS/society PC with off-site backups | *Proposed:* **A for demos with synthetic data only; B or C for any real data**; restore drill gate | Prathmesh (cost), quotes | Phase 0 blocker (DR-29) / Before real data (G-C) | REL |
+| DR-07 | OPEN | Hosting, DB persistence, backup/recovery | Data loss risk, cost | A Streamlit Cloud + Atlas Free (prototype only); B paid Atlas with backups; C self-managed replica set on VPS/society PC with off-site backups | **Reclassified under DR-29 to mandatory gate G-C (before real data / production).** Free hosting unsuitable for production; recommend paid managed/self-managed replica set with encrypted off-site backups, RPO/RTO, and executed restore drill | Prathmesh (cost), quotes | G-C (before real data) | REL |
 | DR-08 | **DECIDED** | Business model and data role: hosted by Prathmesh or run by society | Legal role, support | A hosted service; B society-run; C both | **Owner decision:** hosted pilot as the initial operating model. Legal data-controller/processor responsibilities remain subject to professional review (DR-12). | Prathmesh, professional | G-A | ARCH, REL |
 | DR-09 | **DECIDED** | Tenant isolation mechanism | Leak risk | Shared database (`shared collections + society_id`) vs DB per society vs none | **Owner decision (Option B in owner approval):** shared database with strict tenant isolation through authorization, repository queries and indexes. | Prathmesh | G-A | ARCH |
 | DR-10 | **DECIDED** | Money storage type and rounding mechanism (society's rounding values are DR-03) | Every balance | Decimal128 vs integer paise vs float | **Owner decision (Option B in owner approval):** MongoDB Decimal128 and decimal arithmetic. Exact rounding policy remains subject to society rules (DR-03). | Prathmesh | G-A | FIN |
 | DR-11 | **DECIDED** | Transaction approach | Consistency | Replica set + transactions vs single-document + compensating entries | **Owner decision (Option B in owner approval):** MongoDB replica set supporting multi-document transactions. | Prathmesh | G-A | FIN, ARCH |
-| DR-12 | OPEN | DPDP role and processor contract | Legal duties from about May 2027 | A society fiduciary, DairyMitra processor with contract; B other | *Proposed:* **A**, to be confirmed by a lawyer | Lawyer | Phase 0 blocker (DR-29) / G-C | REL |
+| DR-12 | OPEN | DPDP role and processor contract | Legal duties from about May 2027 | A society fiduciary, DairyMitra processor with contract; B other | **Reclassified under DR-29 to mandatory gate G-C (before real data / production).** R1 implements privacy-by-design on synthetic data; lawyer review + processor agreement required before real personal data | Lawyer | G-C (before real data) | REL |
 | DR-13 | OPEN | Counter entry surface / offline | Operator speed | A tuned Streamlit; B lightweight separate entry client; C offline-capable | *Proposed:* **A first; decide after observing two sessions** | Observation | R2-M2 | DEV |
 | DR-14 | OPEN | FSSAI minimum FAT/SNF; society acceptance limits | Validation | A configurable limits; B hardcode | *Proposed:* **A** (C3 sources conflict) | FSSAI text | R2-M1 | FIN |
 | DR-15 | OPEN | GST/tax/cash flags for feed and payments | Invoices, reports | A configurable fields only; B computed tax | *Proposed:* **A** | CA | R3-M3 / G-D | REL |
@@ -45,14 +45,14 @@ Classifications are those in P0-SUM "Unresolved items" and in the [closure docum
 | P0 # | Item | Existing classification | Register ID | Current status (verified against DR-29) |
 |---|---|---|---|---|
 | 1 | First customer type, state, single vs multi | Must resolve before development | DR-01 | **RESOLVED** (D1 + DR-01 Option B) |
-| 2 | One real society's rate chart, bye-laws, slip, books | Must resolve before development | DR-03, DR-05 | **OPEN — blocks development under DR-29** |
-| 3 | Operator and data-role model | Must resolve before development | DR-08, DR-22 | **RESOLVED** (DR-08 hosted pilot, DR-22 3 roles; legal role details under DR-12 remain OPEN) |
+| 2 | One real society's rate chart, bye-laws, slip, books | Must resolve before development | DR-03, DR-05 | **RECLASSIFIED (DR-29) → G-B** (blocks R2-M1/R3-M2; R1 synthetic-only) |
+| 3 | Operator and data-role model | Must resolve before development | DR-08, DR-22 | **RESOLVED** (DR-08 hosted pilot, DR-22 3 roles; legal role details under item 9; AUDITOR PII OPEN) |
 | 4 | Tenancy model | Must resolve before development | DR-09 | **RESOLVED** (DR-09 shared DB + `society_id`) |
-| 5 | Money storage and rounding | Must resolve before development | DR-10 (+ DR-03 for rounding) | **PARTIAL** (Decimal128 decided; exact rounding policy **OPEN** under DR-03, blocks under DR-29) |
-| 6 | Effective-dated rate model and override rule | Must resolve before development | DR-03 (+ BR-RATE, BR-MILK-12) | **OPEN — blocks development under DR-29** |
+| 5 | Money storage and rounding | Must resolve before development | DR-10 (+ DR-03 for rounding) | **PARTIAL / RECLASSIFIED** (Decimal128 **RESOLVED** for R1; commercial rounding **RECLASSIFIED → G-B** before R2/R3) |
+| 6 | Effective-dated rate model and override rule | Must resolve before development | DR-03 (+ BR-RATE, BR-MILK-12) | **RECLASSIFIED (DR-29) → G-B** (R1 builds schema/plumbing; pricing rules blocked until R2-M1) |
 | 7 | Transaction approach | Must resolve before development | DR-11 | **RESOLVED** (DR-11 replica set + transactions) |
-| 8 | Backup target and restore drill | Must resolve before development (before real data) | DR-07 | **OPEN — blocks development under DR-29** |
-| 9 | DPDP role and processor contract | Must resolve before development of production use | DR-12 | **OPEN — blocks development under DR-29** |
+| 8 | Backup target and restore drill | Must resolve before development (before real data) | DR-07 | **RECLASSIFIED (DR-29) → G-C** (blocks real data / production; R1 synthetic-only) |
+| 9 | DPDP role and processor contract | Must resolve before development of production use | DR-12 | **RECLASSIFIED (DR-29) → G-C** (blocks real data / production; R1 privacy-by-design only) |
 | 10 | Offline/connectivity strategy and entry UI | Can resolve during development (after observation) | DR-13 | OPEN |
 | 11 | FSSAI minima and society acceptance limits | Can resolve during development (do not hardcode) | DR-14 | OPEN |
 | 12 | Maharashtra register formats and electronic books | Can resolve during development | DR-06 | OPEN |
@@ -70,10 +70,13 @@ Phase 1 planning does not reclassify these. Under **DR-29**, items 2, 5 (roundin
 ## 3. Blocking summary
 
 - **G-A (all 8 decisions recorded):** DR-01, 08, 09, 10, 11, 22, 27, 29 are **DECIDED**.
-- **Remaining blockers before R1 authorization / coding (DR-29):**
-  - Open Phase 0 items 2, 5 (rounding), 6, 8, 9 (**DR-03, DR-05, DR-07, DR-12**) remain pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning.
-  - **DR-27:** sanitized audit report, test results and defect remediation roadmap must be added, or their absence explicitly documented for R1-M1.
-  - Formal R1 authorization sign-off by Prathmesh Yadav.
+- **Reclassified under DR-29 (R1 ready for explicit owner authorization):**
+  - **G-B (blocks R2-M1/R3-M2):** DR-03, DR-05, commercial rounding policy (item 5), effective-dated rate rules (item 6).
+  - **G-C (blocks real farmer data / production):** DR-07 (item 8), DR-12 (item 9).
+- **Remaining before R1 start:**
+  - Explicit owner authorization sign-off in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off).
+  - **DR-27:** sanitized audit report, test results and defect remediation roadmap added under `docs/audits/`, or explicit owner confirmation that R1-M1 proceeds without them.
+  - **AUDITOR PII scope** (DR-22/DR-12) before `R1-M3` RBAC implementation (conservative masked default proposed).
 - **Block financial correctness:** DR-03, DR-04, DR-05, DR-14, DR-23, DR-24, DR-25 (DR-10, DR-11 decided).
 - **Block release:** DR-06, DR-07, DR-12, DR-15, DR-26, DR-28.
 

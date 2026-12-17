@@ -126,6 +126,9 @@ Desk research is complete and published. Field validation and professional confi
 
 ## 8. Phase 0 Blocker Closure Addendum (2026-12-18)
 
-- **Owner G-A decisions recorded:** items 1 (`DR-01`), 3 (`DR-08`, `DR-22`; legal role details under item 9), 4 (`DR-09`), and 7 (`DR-11`) are resolved. Item 5 is partially resolved (`DR-10` Decimal128 persistence decided; commercial rounding policy remains **OPEN** under `DR-03`).
-- **Remaining blockers under `DR-29`:** items 2 (`DR-03`, `DR-05`), 5-rounding (`DR-03`), 6 (`DR-03`), 8 (`DR-07`), and 9 (`DR-12`) remain **OPEN** and still require real society documents, owner hosting/backup drill, or lawyer review.
-- **Full readiness assessment:** [PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS](../../docs/phase-1/PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md) — **PHASE 0 BLOCKER CLOSURE PARTIAL — R1 NOT YET AUTHORIZED.**
+- **Owner G-A decisions recorded:** items 1 (`DR-01`), 3 (`DR-08`, `DR-22`; legal role details under item 9), 4 (`DR-09`), and 7 (`DR-11`) are resolved. Item 5 technical storage (`DR-10` Decimal128) is resolved.
+- **Conservative milestone-gate reclassification (owner-authorized under `DR-29`):**
+  - Items 2 (`DR-03`, `DR-05`), 5-rounding (`DR-03`), and 6 (`DR-03`) are reclassified from global pre-development blockers to mandatory gate **G-B** before R2 pricing / R3 billing implementation.
+  - Items 8 (`DR-07`) and 9 (`DR-12`) are reclassified to mandatory gate **G-C** before any real farmer data or production use.
+  - Historical findings and original Phase 0 classifications remain preserved above; no external validation has occurred.
+- **Full readiness assessment:** [PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS](../../docs/phase-1/PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md) — **BLOCKER RECLASSIFICATION DOCUMENTED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.**

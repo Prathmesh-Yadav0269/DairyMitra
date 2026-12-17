@@ -1,7 +1,7 @@
 # DairyMitra — Phase 1 Approval Checklist
 
-- Owner and sole approver: **Prathmesh Yadav.** Status: **PHASE 0 BLOCKER CLOSURE PARTIAL — R1 NOT YET AUTHORIZED.**
-- Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Formal R1 authorization remains **PENDING** under DR-29 until remaining Phase 0 pre-development blockers ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)) and DR-27 artifact handling are complete.
+- Owner and sole approver: **Prathmesh Yadav.** Status: **BLOCKER RECLASSIFICATION DOCUMENTED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.**
+- Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Under owner-authorized conservative reclassification ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)), items 2, 5-rounding, and 6 gate **G-B** (R2/R3), while items 8 and 9 gate **G-C** (real data/production). Formal R1 authorization (§F) remains **PENDING** owner sign-off.
 - No implementation, issue, PR merge or deployment exists. Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING**; no field validation or professional legal/CA confirmation has occurred.
 - Section B mirrors the gates in [DEVELOPMENT_ROADMAP §1](DEVELOPMENT_ROADMAP.md#1-approval-gates-authoritative), which is authoritative.
 
@@ -30,7 +30,7 @@
 | A7 | DR-22 role model and legacy-role mapping | **DECIDED** | Three canonical roles: `SECRETARY`, `OPERATOR`, `AUDITOR`; legacy-role migration must be explicit ([BUSINESS_RULES §1](BUSINESS_RULES.md#1-roles-and-authority-rules-br-role)) |
 | A8 | DR-27 audit artifacts | **DECIDED** | Add sanitized audit report, test results and defect remediation roadmap (exclude secrets, `.env`, DB files, credentials, real farmer data); R1-M1 may proceed without artifacts only if absence is explicitly documented |
 | A9 | DR-29 Phase 0 pre-development blockers | **DECIDED** | Preserve stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning |
-| A10 | Remaining Phase 0 blockers + formal R1 authorization | **PENDING** | Under DR-29, Phase 0 items 2, 5 (rounding), 6, 8, 9 (DR-03, DR-05, DR-07, DR-12) remain open blockers unless explicitly reclassified; R1 sign-off (§F) pending |
+| A10 | Reclassified Phase 0 gates + formal R1 authorization | **READY FOR SIGN-OFF** | Items 2, 5-rounding, 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)); R1 sign-off (§F) pending |
 
 ### B2. Required before a named later milestone (not before R1)
 
