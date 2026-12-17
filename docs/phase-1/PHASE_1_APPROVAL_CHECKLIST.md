@@ -1,8 +1,8 @@
 # DairyMitra — Phase 1 Approval Checklist
 
-- Owner and sole approver: **Prathmesh Yadav.** Status: **R1 EXPLICITLY AUTHORIZED BY OWNER (KICKOFF DIRECTIVE) — R1-M1 BASELINE VERIFIED.**
+- Owner and sole approver: **Prathmesh Yadav.** Status: **R1 EXPLICITLY AUTHORIZED BY OWNER (KICKOFF DIRECTIVE) — R1-M1 SUBMITTED FOR OWNER REVIEW.**
 - Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Under owner-authorized conservative reclassification ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)), items 2, 5-rounding, and 6 gate **G-B** (R2/R3), while items 8 and 9 gate **G-C** (real data/production). `DR-27` permits `R1-M1` to proceed without audit artifacts if their absence is explicitly documented in the `R1-M1` baseline. Owner Prathmesh Yadav explicitly authorized R1 development at kickoff (§F); no separate written date or signature was executed.
-- No implementation, issue, PR merge or deployment exists. Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING**; no field validation or professional legal/CA confirmation has occurred.
+- No application code change, GitHub issue, or deployment exists; PRs #1–#6 are merged, and PR #7 submits the `R1-M1` baseline report for owner review (not merged). Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING**; no field validation or professional legal/CA confirmation has occurred.
 - Section B mirrors the gates in [DEVELOPMENT_ROADMAP §1](DEVELOPMENT_ROADMAP.md#1-approval-gates-authoritative), which is authoritative.
 
 ## A. Planning baseline (approved by Prathmesh Yadav)
