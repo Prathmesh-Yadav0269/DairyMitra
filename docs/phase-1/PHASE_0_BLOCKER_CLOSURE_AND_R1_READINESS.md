@@ -1,6 +1,6 @@
 # DairyMitra — Phase 0 Blocker Reclassification & R1 Readiness Assessment
 
-- Owner and sole author: Prathmesh Yadav · Date: 2026-12-18 · Status: **BLOCKER RECLASSIFICATION DOCUMENTED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.**
+- Owner and sole author: Prathmesh Yadav · Date: 2026-12-18 · Status: **DOCUMENTATION CONSISTENCY VERIFIED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.**
 - Basis: `origin/main` (`ef19a1b`), [PHASE_0_CLOSURE](../../research/phase-0/PHASE_0_CLOSURE.md), Phase 0 docs 01–09, Phase 1 pack (`docs/phase-1/`).
 - Owner authorization basis: Prathmesh Yadav explicitly authorized proceeding with conservative milestone-gate recommendations where a documented later gate can safely replace a global pre-development gate, without supplying real society documents, rate charts, bye-laws, interviews, or external evidence for this planning exercise. **DR-29 remains active** as a safeguard against silently bypassing unresolved blockers.
 - **No external validation claimed:** actual society practices, legal requirements, hosting safeguards, and commercial policies have **not** been externally validated. Readiness documentation is **not** authorization to implement.
@@ -66,9 +66,9 @@
 
 ## 3. Unresolved permission decisions (`DR-02` and `AUDITOR` PII)
 
-Both remain **OPEN (not owner-approved decisions)**. Conservative recommended defaults:
+Both remain **OPEN (proposed defaults only — not owner-approved decisions)**:
 - `OPERATOR` (`DR-02`): cannot view farmer financial balances unless explicitly authorized (`farmer_balance:read` withheld by default). Must be finalized before `R2-M2`.
-- `AUDITOR` PII access (`DR-22` / `DR-12`): read-only access with minimum necessary personal information and masking by default. Must be finalized before `R1-M3` RBAC implementation (or implemented under this masked default if owner approves).
+- `AUDITOR` PII access (`DR-22` / `DR-12`): `R1-M3` may implement a **deny-by-default** `AUDITOR` role, read-only authorization framework, and masked synthetic-data views. Actual sensitive PII access must remain **disabled** until its scope is explicitly approved by Prathmesh Yadav (and no real farmer data is exposed during R1).
 - `SECRETARY`: retains authorized operational oversight (`D2`, `D5`).
 
 ## 4. R1 scope, exclusions & readiness verdict
@@ -80,7 +80,7 @@ Both remain **OPEN (not owner-approved decisions)**. Conservative recommended de
 4. Replica-set transaction foundation (`with_transaction`).
 5. Idempotency (`idempotency_keys` + persistent session key) and conditional financial updates.
 6. Audit integrity (`entry_revisions`, `ledger_entries`, append-only `audit_logs`).
-7. `SECRETARY`, `OPERATOR`, and `AUDITOR` role implementation, subject to documented permission decisions (`DR-02`, `AUDITOR` PII).
+7. `SECRETARY`, `OPERATOR`, and deny-by-default `AUDITOR` role implementation (masked synthetic-data views only; actual PII access disabled until explicitly approved; `DR-02` withheld until `R2-M2`).
 8. Automated tests for security, concurrency, tenant isolation, and financial integrity on a real MongoDB replica set.
 
 **Explicitly excluded from R1:**
@@ -91,7 +91,7 @@ Both remain **OPEN (not owner-approved decisions)**. Conservative recommended de
 - Claims of legal compliance.
 - Any unverified backup/restore guarantee.
 
-**Audit artifacts (`DR-27`):** Still absent from `origin/main`. R1-M1 requires either sanitized artifacts under `docs/audits/` or explicit owner confirmation that R1-M1 proceeds without them.
+**Audit artifacts (`DR-27`):** Verified absent from `origin/main` (`1fd5583`). Under existing owner authorization, `R1-M1` may proceed without these files provided their absence is explicitly documented in the `R1-M1` baseline report, and each finding is classified as *reported*, *statically observed*, *reproduced*, or *independently verified* (never claimed reproduced without actual test evidence).
 
-**Verdict:** `BLOCKER RECLASSIFICATION DOCUMENTED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.`
+**Verdict:** `DOCUMENTATION CONSISTENCY VERIFIED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.`
 R1 implementation is **not** authorized until Prathmesh Yadav reviews this PR and explicitly signs off `PHASE_1_APPROVAL_CHECKLIST.md` §F.
