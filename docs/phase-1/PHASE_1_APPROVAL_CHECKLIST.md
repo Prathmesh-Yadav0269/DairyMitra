@@ -66,7 +66,7 @@ DR-17 (analyser/scale), DR-19 (farmer portal), DR-20 (authorship line in `docs/A
 - [ ] A friendly society can provide documents and two observation sessions
 - [ ] Hosting budget for real data is available (otherwise real data waits)
 - [ ] Local MongoDB is a standalone server, not a replica set (inferred from layout, P0-06)
-- [ ] Reported defects DEF-01..DEF-10 are as described in the audit reports (none independently reproduced)
+- [x] R1-M1 independently reproduced DEF-01, DEF-02, DEF-04 rate lookup, DEF-05, DEF-06 compensating-write failure, DEF-07, and DEF-08 under the exact evidence and limitations in [R1_M1_BASELINE_REPORT](R1_M1_BASELINE_REPORT.md); DEF-03 reproduced a concurrent service/audit/history race but **not** a duplicate financial reversal; DEF-04 as-of balance and DEF-06 failed-compensation orphan remain statically observed; DEF-09 is statically observed; DEF-10's fake-database test gap is statically observed and standalone transaction limitation reproduced. These findings do not claim the defects are fixed.
 
 ### C3. Proposed (awaiting your decision, not decided)
 
@@ -80,7 +80,7 @@ See [DECISION_REGISTER](DECISION_REGISTER.md): 8 G-A decisions are **DECIDED**; 
 
 - [ ] Real data is not entered until G-C is met
 - [ ] No legal or regulatory compliance claim until professional confirmation
-- [ ] Existing code is "claimed implemented, unverified" until R1-M1 runs it
+- [x] R1-M1 baseline verification has been run and reported; this does **not** mean existing application features are fully verified. The 72-test suite passed against `FakeDatabase` / `FakeMongoClient`; real-MongoDB reproduction evidence and all environment limitations are recorded in [R1_M1_BASELINE_REPORT](R1_M1_BASELINE_REPORT.md). Clean Windows installation remains pending / unverified.
 - [ ] CI tools are proposals; each installation needs your approval
 - [ ] You alone approve and merge financial, security, authorization and database PRs
 
