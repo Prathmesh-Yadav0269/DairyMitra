@@ -42,11 +42,11 @@ sequenceDiagram
 
 Correction/cancel (secretary): load entry with `version` → check period state → in one transaction: append `entry_revisions`, mark entry (`CANCELLED` or new `revision`), append **reversal** ledger entry (+ replacement entry if corrected), mark affected open bills `STALE` → recalc → audit.
 
-## 4. Tenant isolation (PROPOSED; DR-01, DR-09; **not implemented**: code has no `society_id`, P0-06 T3)
+## 4. Tenant isolation (DECIDED: DR-01, DR-09; **not implemented**: code has no `society_id`, P0-06 T3)
 
-**Initial launch proposal:** one society per deployment. Every document still carries `society_id` (a constant, taken from the single `societies` row) so a later shared deployment needs no schema retrofit (P0-06 §2.1). The final choice is the owner's (DR-01, DR-09). If DR-01 selects option A (no `society_id`), the rules below are dropped.
+**Owner decision (DR-01, DR-09):** one society initially, tenant-ready architecture using `society_id`, with a shared database and strict tenant isolation through authorization, repository queries and indexes. Every document carries `society_id` so a later shared deployment needs no schema retrofit (P0-06 §2.1).
 
-If a **shared multi-society deployment** is ever chosen, isolation is enforced at four points and nowhere else (to keep complexity low):
+Isolation is enforced at four points and nowhere else (to keep complexity low):
 
 | Point | Rule |
 |---|---|
@@ -82,7 +82,7 @@ Validation: MongoDB `$jsonSchema` validators per collection: money fields (amoun
 
 ## 6. Consistency, money, transactions, idempotency (PROPOSED; none of this is implemented or tested)
 
-### 6.1 Money and rounding (DR-10, DR-03)
+### 6.1 Money and rounding (DR-10 DECIDED; rounding policy DR-03 OPEN)
 
 - **Persistence:** every monetary value, rate, quantity, FAT and SNF is stored as MongoDB **Decimal128** (documented, P0-S9). `$jsonSchema` rejects doubles in those fields.
 - **Calculation:** Python `decimal.Decimal` with an explicit context in `src/domain/money.py`. Convert at the boundary only: `Decimal(str(user_input))` (never from a float) in; `Decimal128(Decimal)` to the database; `Decimal` back out. No `float()` on money in services, repositories or reports. Existing `float(...)` persistence is DEF-07.
@@ -90,9 +90,9 @@ Validation: MongoDB `$jsonSchema` validators per collection: money fields (amoun
 - **Not money:** analytics/forecasting may use numpy/pandas floats for *estimates*. Their output is advisory and never written into ledger, bill or payment fields.
 - **Rounding:** an explicit `rounding_policy` object (rounding points: rate, entry amount, day, bill; mode; scale). The existing code uses ROUND_HALF_UP to 2 places (P0-06 T6), which is **not** asserted to be any society's rule. The actual values are an owner/business decision (DR-03, DR-10). No real-money release without it; tests before then use synthetic fixtures labelled as such. One policy object is read by services, persistence and reports so all three agree.
 
-### 6.2 Transactions
+### 6.2 Transactions (DR-11 DECIDED; **not implemented or tested**)
 
-- **Requirement:** multi-document ACID transactions need a replica set or sharded cluster (P0-S7). A standalone `mongod` does not support them (widely documented; confirm in R1-M1, ASSUMPTION). Local development therefore needs a **single-node replica set** (start `mongod` with `--replSet` and run `rs.initiate()` once). Existing README setup (`Start-Service MongoDB`, plain `mongodb://localhost:27017`) is a standalone setup and would need a documented change; this is a development-environment decision for the owner, not made here. Version note: local 8.2.3 differs from Atlas Free 8.0 (P0-S6); integration tests run on the production major version.
+- **Requirement (DR-11):** MongoDB replica set supporting multi-document ACID transactions (P0-S7). A standalone `mongod` does not support them (widely documented; confirm in R1-M1, ASSUMPTION). Local development therefore needs a **single-node replica set** (start `mongod` with `--replSet` and run `rs.initiate()` once). Existing README setup (`Start-Service MongoDB`, plain `mongodb://localhost:27017`) is a standalone setup and would need a documented change. Version note: local 8.2.3 differs from Atlas Free 8.0 (P0-S6); integration tests run on the production major version.
 - **Operations that need one atomic transaction** (all in one `with_transaction`):
 
 | Operation | Writes in the transaction |
@@ -109,7 +109,7 @@ Validation: MongoDB `$jsonSchema` validators per collection: money fields (amoun
 
 - **Transactions do not replace** the other controls. Idempotency still prevents the same logical submission being applied twice across retries and reruns. Conditional updates (`status: ACTIVE → CANCELLED`, `qty >= n`, `version == v`) still prevent lost updates and double effects. Revision and audit records are still required by D6; a transaction only makes them commit together with the change.
 - **Rules inside a transaction:** callbacks may be retried by the driver, so they must have no external side effects (no file or network I/O) and must be safe to re-run.
-- If a replica set is not available the owner must choose DR-11 option B (single-document design plus compensating entries) and accept the stated risk. That path needs its own design review before use.
+- If a replica set is not available in an environment, any deviation from DR-11 requires explicit owner approval.
 
 ### 6.3 Idempotency (single mechanism)
 
@@ -155,7 +155,7 @@ Existing data, if any real data exists, is **unknown (ASSUMPTION: none in produc
 
 ## 9. Known defect register
 
-User supplied "known audit defects"; **the audit reports themselves are not present in `main` or in any other remote branch (verified by file listing); the owner states they exist outside the repo, content unseen (DR-27, [artifact list](DECISION_REGISTER.md#4-dr-27-audit-artifacts)).** Entries below are *reported* (owner's list) and/or *statically observed* by this planning work. Status vocabulary: **reported**, **statically observed**, **independently reproduced** (none yet). **None is reproduced at runtime, and none is tested on the target Windows environment.** R1-M1 reproduces each before fixing.
+User supplied "known audit defects"; **the audit reports themselves are not present in `main` or in any other remote branch (verified by file listing); the owner states they exist outside the repo, content unseen (DR-27, [artifact list](DECISION_REGISTER.md#4-dr-27-audit-artifacts)).** Under **DR-27**, sanitized audit report, test results and defect remediation roadmap will be added (excluding secrets, `.env`, DB files, credentials and real farmer data); R1-M1 may proceed without artifacts only if their absence is explicitly documented. Entries below are *reported* (owner's list) and/or *statically observed* by this planning work. Status vocabulary: **reported**, **statically observed**, **independently reproduced** (none yet). **None is reproduced at runtime, and none is tested on the target Windows environment.** R1-M1 reproduces each before fixing.
 
 | ID | Defect | Evidence (as of `main`) | Verification | Fix design | Req |
 |---|---|---|---|---|---|

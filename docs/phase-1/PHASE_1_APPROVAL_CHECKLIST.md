@@ -1,34 +1,36 @@
 # DairyMitra — Phase 1 Approval Checklist
 
-- Owner and sole approver: **Prathmesh.** Status: **awaiting owner review; not approved.** Nothing is approved until you tick and date it.
-- No implementation, issue, PR or merge exists. Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING**; no field validation or professional legal/CA confirmation has occurred.
+- Owner and sole approver: **Prathmesh Yadav.** Status: **OWNER DECISIONS RECORDED — R1 AUTHORIZATION PENDING.**
+- Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Formal R1 authorization remains **PENDING** under DR-29 until remaining Phase 0 pre-development blockers (or explicit documented reclassifications) and DR-27 artifact handling are complete.
+- No implementation, issue, PR merge or deployment exists. Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING**; no field validation or professional legal/CA confirmation has occurred.
 - Section B mirrors the gates in [DEVELOPMENT_ROADMAP §1](DEVELOPMENT_ROADMAP.md#1-approval-gates-authoritative), which is authoritative.
 
-## A. Read and accept
+## A. Planning baseline (approved by Prathmesh Yadav)
 
-- [ ] [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md)
-- [ ] [SYSTEM_ARCHITECTURE](SYSTEM_ARCHITECTURE.md)
-- [ ] [BUSINESS_RULES](BUSINESS_RULES.md)
-- [ ] [UX_WORKFLOWS](UX_WORKFLOWS.md)
-- [ ] [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md): 5 phases, 13 milestones
-- [ ] [DECISION_REGISTER](DECISION_REGISTER.md): 29 decisions, all 20 Phase 0 items mapped
-- [ ] [GITHUB_ENGINEERING_WORKFLOW](GITHUB_ENGINEERING_WORKFLOW.md)
+- [x] [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md)
+- [x] [SYSTEM_ARCHITECTURE](SYSTEM_ARCHITECTURE.md)
+- [x] [BUSINESS_RULES](BUSINESS_RULES.md)
+- [x] [UX_WORKFLOWS](UX_WORKFLOWS.md)
+- [x] [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md): 5 phases, 13 milestones
+- [x] [DECISION_REGISTER](DECISION_REGISTER.md): 29 decisions (8 DECIDED, 21 OPEN), all 20 Phase 0 items mapped
+- [x] [GITHUB_ENGINEERING_WORKFLOW](GITHUB_ENGINEERING_WORKFLOW.md)
 
 ## B. Decisions and prerequisites
 
-### B1. Required before any R1 coding (gate G-A)
+### B1. G-A prerequisites and recorded decisions
 
-| Gate item | Decision | Proposal (not decided) | Your decision |
+| Gate item | Decision | Status | Recorded owner decision / pending action |
 |---|---|---|---|
-| A1 | Approve this pack (section F) | — | |
-| A2 | DR-01 single vs multi-society | single society per deployment, tenant-ready | |
-| A3 | DR-08 business and data role | hosted by you for a pilot | |
-| A4 | DR-09 isolation mechanism | shared collections with `society_id` | |
-| A5 | DR-10 money type and rounding mechanism | Decimal128; rounding as explicit policy object | |
-| A6 | DR-11 transactions | replica set and transactions | |
-| A7 | DR-22 role model and legacy-role mapping | SECRETARY, OPERATOR, AUDITOR; legacy mapping per [BUSINESS_RULES §1](BUSINESS_RULES.md#1-roles-and-authority-rules-br-role) | |
-| A8 | DR-27 audit artifacts | add sanitized artifacts, or state R1-M1 proceeds without them | |
-| A9 | DR-29 reading of the Phase 0 "before development" gate | R1 = technical foundations only | |
+| A1 | Approve Phase 1 planning baseline | **DONE** | Approved by Prathmesh Yadav |
+| A2 | DR-01 single vs multi-society | **DECIDED** | Option B — one society initially, tenant-ready architecture using `society_id` |
+| A3 | DR-08 business and data role | **DECIDED** | Hosted pilot as initial operating model; legal data-controller/processor responsibilities subject to professional review (DR-12) |
+| A4 | DR-09 isolation mechanism | **DECIDED** | Shared database with strict tenant isolation through authorization, repository queries and indexes |
+| A5 | DR-10 money type and rounding | **DECIDED** | MongoDB Decimal128 and decimal arithmetic; exact rounding policy remains subject to society rules (DR-03) |
+| A6 | DR-11 transactions | **DECIDED** | MongoDB replica set supporting multi-document transactions |
+| A7 | DR-22 role model and legacy-role mapping | **DECIDED** | Three canonical roles: `SECRETARY`, `OPERATOR`, `AUDITOR`; legacy-role migration must be explicit ([BUSINESS_RULES §1](BUSINESS_RULES.md#1-roles-and-authority-rules-br-role)) |
+| A8 | DR-27 audit artifacts | **DECIDED** | Add sanitized audit report, test results and defect remediation roadmap (exclude secrets, `.env`, DB files, credentials, real farmer data); R1-M1 may proceed without artifacts only if absence is explicitly documented |
+| A9 | DR-29 Phase 0 pre-development blockers | **DECIDED** | Preserve stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning |
+| A10 | Remaining Phase 0 blockers + formal R1 authorization | **PENDING** | Under DR-29, Phase 0 items 2, 5 (rounding), 6, 8, 9 (DR-03, DR-05, DR-07, DR-12) remain open blockers unless explicitly reclassified; R1 sign-off (§F) pending |
 
 ### B2. Required before a named later milestone (not before R1)
 
@@ -50,12 +52,13 @@ DR-17 (analyser/scale), DR-19 (farmer portal), DR-20 (authorship line in `docs/A
 
 ## C. Facts, assumptions and proposals
 
-### C1. Confirmed owner statements (from your instructions in this project)
+### C1. Confirmed owner statements and recorded decisions
 
 - You are the sole owner, decision-maker and author.
 - Decisions D1–D7 in the [closure document](../../research/phase-0/PHASE_0_CLOSURE.md).
 - Existing application is Python 3.11 + Streamlit + MongoDB 8.2.3; preserve unless evidence demands change.
 - Audit reports exist and list defects (your instruction). **Their content has not been seen by this planning work.**
+- Phase 1 planning baseline approved; G-A decisions DR-01, DR-08, DR-09, DR-10, DR-11, DR-22, DR-27 and DR-29 recorded in [DECISION_REGISTER](DECISION_REGISTER.md).
 
 ### C2. Unverified assumptions (tick only when you confirm)
 
@@ -65,13 +68,13 @@ DR-17 (analyser/scale), DR-19 (farmer portal), DR-20 (authorship line in `docs/A
 - [ ] Local MongoDB is a standalone server, not a replica set (inferred from layout, P0-06)
 - [ ] Reported defects DEF-01..DEF-10 are as described in the audit reports (none independently reproduced)
 
-### C3. Proposed (awaiting your decision, nothing is decided)
+### C3. Proposed (awaiting your decision, not decided)
 
-Single society with `society_id`; Decimal128; replica set and transactions; persistent idempotency key; ledger-based balances; role set SECRETARY/OPERATOR/AUDITOR; adjustment-in-current-period for closed-period corrections; Streamlit first for counter entry.
+Persistent idempotency key; ledger-based balances; adjustment-in-current-period for closed-period corrections (DR-25); Streamlit first for counter entry (DR-13); remaining role-detail rules (AUDITOR PII scope, legacy migration plan).
 
 ### C4. Pending owner decisions
 
-See [DECISION_REGISTER](DECISION_REGISTER.md). All 29 are OPEN.
+See [DECISION_REGISTER](DECISION_REGISTER.md): 8 G-A decisions are **DECIDED**; 21 decisions remain **OPEN** (including DR-02, DR-03, DR-05, DR-07, DR-12).
 
 ## D. Conditions you accept
 
@@ -87,4 +90,6 @@ Sanitized only; list in [DECISION_REGISTER §4](DECISION_REGISTER.md#4-dr-27-aud
 
 ## F. Sign-off
 
-Approved for R1 start: ☐ Yes ☐ With changes ☐ No · Date: ________ · Signature: Prathmesh
+R1 Authorization: **PENDING** (not yet authorized — see B1 item A10).
+
+Authorized for R1 start: ☐ Yes ☐ With changes ☐ No · Date: ________ · Signature: Prathmesh Yadav

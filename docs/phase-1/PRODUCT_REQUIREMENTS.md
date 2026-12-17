@@ -1,6 +1,6 @@
 # DairyMitra — Product Requirements (Phase 1 Planning)
 
-- Owner and sole author: Prathmesh · Status: **PROPOSED — awaiting owner review. Not approved for implementation.** Phase 0: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING** (no field validation or professional legal confirmation has occurred).
+- Owner and sole author: Prathmesh Yadav · Status: **Planning baseline approved; G-A decisions recorded — R1 AUTHORIZATION PENDING.** Phase 0: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING** (no field validation or professional legal confirmation has occurred).
 - Pack index: [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [SYSTEM_ARCHITECTURE](SYSTEM_ARCHITECTURE.md) · [BUSINESS_RULES](BUSINESS_RULES.md) · [UX_WORKFLOWS](UX_WORKFLOWS.md) · [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) · [DECISION_REGISTER](DECISION_REGISTER.md) · [GITHUB_ENGINEERING_WORKFLOW](GITHUB_ENGINEERING_WORKFLOW.md) · [PHASE_1_APPROVAL_CHECKLIST](PHASE_1_APPROVAL_CHECKLIST.md)
 - Sources: Phase 0 in `research/phase-0/` (cited as P0-01…P0-09, P0-SUM, [CLOSURE](../../research/phase-0/PHASE_0_CLOSURE.md)).
 
@@ -49,7 +49,7 @@ Priority: **M** must · **S** should · **C** could. Status: EX = exists (unveri
 | FR-AUTH-01 | M | EX | Username/password login with lockout and server-side sessions | Valid login succeeds; 5 failures lock account for configured minutes; expired/revoked token rejected |
 | FR-AUTH-02 | M | PL | Session revoked on password change, role change, deactivation | Old token fails after each event |
 | FR-AUTH-03 | S | PL | Secretary account step-up (MFA or re-auth) for rate, close, reopen, role changes | Action blocked without fresh re-auth (DR-22 sets method) |
-| FR-ROLE-01 | M | PL | Roles SECRETARY, OPERATOR and read-only AUDITOR (proposed, DR-22); legacy mapping per [BUSINESS_RULES §1](BUSINESS_RULES.md#1-roles-and-authority-rules-br-role); default deny | Per-role matrix tests pass; unknown permission denied; OPERATOR holds no balance permission while DR-02 is unresolved |
+| FR-ROLE-01 | M | PL | Roles SECRETARY, OPERATOR and read-only AUDITOR (DECIDED, DR-22); legacy mapping per [BUSINESS_RULES §1](BUSINESS_RULES.md#1-roles-and-authority-rules-br-role); default deny | Per-role matrix tests pass; unknown permission denied; OPERATOR holds no balance permission while DR-02 is unresolved |
 | FR-ROLE-02 | M | PL | Operator assigned to entry types (MILK, FEED) and session/point | Unassigned entry type rejected |
 | FR-FARM-01 | M | EX | Register, edit, deactivate farmers (no delete) | Deactivated farmer keeps history; duplicate member code rejected |
 | FR-FARM-02 | M | PL | Farmer edits keep revision history (D6 form) | Revision shows old/new/actor/time/reason |

@@ -5,7 +5,7 @@
 
 ## 1. Roles and authority (rules BR-ROLE)
 
-Target role set (**PROPOSED, DR-22**): `SECRETARY`, `OPERATOR`, `AUDITOR`. Approved facts (D2–D5): the secretary is the primary user and supervises, reviews, corrects and cancels; operators do assigned daily milk and feed entries. `AUDITOR` is **not** an approved decision; it is a proposed read-only role.
+Target role set (**DECIDED, DR-22**): `SECRETARY`, `OPERATOR`, `AUDITOR`, with explicit legacy-role migration. Approved facts (D2–D5): the secretary is the primary user and supervises, reviews, corrects and cancels; operators do assigned daily milk and feed entries. `AUDITOR` is the canonical read-only role.
 
 | Rule | Statement | Status |
 |---|---|---|
@@ -17,7 +17,7 @@ Target role set (**PROPOSED, DR-22**): `SECRETARY`, `OPERATOR`, `AUDITOR`. Appro
 | BR-ROLE-06 | Approval authority for advances, large payments and deductions follows society bye-laws; until known, secretary only | OPEN (DR-05) |
 | BR-ROLE-07 | AUDITOR: read-only on entries, ledger, revisions and audit history; cannot create, correct, cancel or see credentials. Whether an auditor sees farmers' personal details is OPEN (DR-12, DR-22) | PROPOSED |
 | BR-ROLE-08 | Every secretary correction or cancellation writes the D6 revision record (original, updated, actor, timestamp, reason) whatever the role mapping | APPROVED (D6) |
-| BR-ROLE-09 | Authorization is enforced in services, default deny, scoped by `society_id` ([architecture §4](SYSTEM_ARCHITECTURE.md#4-tenant-isolation-proposed-dr-01-dr-09-not-implemented-code-has-no-society_id-p0-06-t3)) | PROPOSED |
+| BR-ROLE-09 | Authorization is enforced in services, default deny, scoped by `society_id` ([architecture §4](SYSTEM_ARCHITECTURE.md#4-tenant-isolation-decided-dr-01-dr-09-not-implemented-code-has-no-society_id-p0-06-t3)) | DECIDED (DR-01, DR-09); not implemented |
 
 ### Legacy role mapping (EXISTING roles, static reading of `src/security/permissions.py`; none of the behaviour was run)
 
@@ -54,7 +54,7 @@ Migration of existing users (if any exist; unknown, DR-27) is a manual owner-app
 | BR-MILK-04 | Amount = domain `rate_engine(chart, inputs)`; the engine stores a `rate_snapshot` (chart id, version, inputs, rate, rounding rule, result) | PROPOSED |
 | BR-MILK-05 | Implemented formula today: linear, `base_rate`, `fat_factor`, `snf_factor`, `min_rate` (`milk_rate_service.py`; P0-03 §1.2). It is **one candidate method**, adopted only if the real society chart matches | EXISTING / OPEN (DR-03) |
 | BR-MILK-06 | Rounding points (rate, entry, day, bill), mode and scale are a society rule held in one `rounding_policy` object read by services, persistence and reports. Existing code rounds ROUND_HALF_UP to 2 places (P0-06 T6); that is not asserted to be any society's rule | OPEN (DR-03, DR-10); no default for real money |
-| BR-MONEY-01 | All persisted money, rates, quantities, FAT and SNF are Decimal128; calculations use `Decimal`, never binary float ([architecture §6.1](SYSTEM_ARCHITECTURE.md#61-money-and-rounding-dr-10-dr-03)) | PROPOSED (DR-10); fixes DEF-07 |
+| BR-MONEY-01 | All persisted money, rates, quantities, FAT and SNF are Decimal128; calculations use `Decimal`, never binary float ([architecture §6.1](SYSTEM_ARCHITECTURE.md#61-money-and-rounding-dr-10-decided-rounding-policy-dr-03-open)) | DECIDED (DR-10); fixes DEF-07; not implemented |
 | BR-MONEY-02 | Forecast/analytics floats are estimates only and never feed ledger, bill or payment fields | PROPOSED |
 | BR-MILK-07 | Cow and buffalo have separate charts and validation ranges. FSSAI minima are **not hardcoded**; any acceptance limit is a society setting | PROPOSED (DR-04, DR-14; P0-03 §2, C3) |
 | BR-MILK-08 | SNF derived from CLR only if the society names its formula | OPEN (DR-24, C6) |
