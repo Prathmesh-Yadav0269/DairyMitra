@@ -1,7 +1,7 @@
 # DairyMitra — Phase 1 Approval Checklist
 
-- Owner and sole approver: **Prathmesh Yadav.** Status: **DOCUMENTATION CONSISTENCY VERIFIED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.**
-- Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Under owner-authorized conservative reclassification ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)), items 2, 5-rounding, and 6 gate **G-B** (R2/R3), while items 8 and 9 gate **G-C** (real data/production). `DR-27` permits `R1-M1` to proceed without audit artifacts if their absence is explicitly documented in the `R1-M1` baseline. Formal R1 authorization (§F) remains **PENDING** owner sign-off.
+- Owner and sole approver: **Prathmesh Yadav.** Status: **R1 EXPLICITLY AUTHORIZED BY OWNER (KICKOFF DIRECTIVE) — R1-M1 BASELINE VERIFIED.**
+- Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Under owner-authorized conservative reclassification ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)), items 2, 5-rounding, and 6 gate **G-B** (R2/R3), while items 8 and 9 gate **G-C** (real data/production). `DR-27` permits `R1-M1` to proceed without audit artifacts if their absence is explicitly documented in the `R1-M1` baseline. Owner Prathmesh Yadav explicitly authorized R1 development at kickoff (§F); no separate written date or signature was executed.
 - No implementation, issue, PR merge or deployment exists. Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING**; no field validation or professional legal/CA confirmation has occurred.
 - Section B mirrors the gates in [DEVELOPMENT_ROADMAP §1](DEVELOPMENT_ROADMAP.md#1-approval-gates-authoritative), which is authoritative.
 
@@ -30,7 +30,7 @@
 | A7 | DR-22 role model and legacy-role mapping | **DECIDED** | Three canonical roles: `SECRETARY`, `OPERATOR`, `AUDITOR`; legacy-role migration must be explicit ([BUSINESS_RULES §1](BUSINESS_RULES.md#1-roles-and-authority-rules-br-role)) |
 | A8 | DR-27 audit artifacts | **DECIDED** | Add sanitized audit report, test results and defect remediation roadmap (exclude secrets, `.env`, DB files, credentials, real farmer data); R1-M1 may proceed without artifacts only if absence is explicitly documented |
 | A9 | DR-29 Phase 0 pre-development blockers | **DECIDED** | Preserve stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning |
-| A10 | Reclassified Phase 0 gates + formal R1 authorization | **READY FOR SIGN-OFF** | Items 2, 5-rounding, 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)); `DR-27` `R1-M1` baseline condition documented; R1 sign-off (§F) pending |
+| A10 | Reclassified Phase 0 gates + formal R1 authorization | **AUTHORIZED (OWNER KICKOFF)** | Items 2, 5-rounding, 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)); `DR-27` `R1-M1` baseline condition documented in [R1_M1_BASELINE_REPORT](R1_M1_BASELINE_REPORT.md); R1 explicitly authorized by owner kickoff directive (§F) |
 
 ### B2. Required before a named later milestone (not before R1)
 
@@ -90,6 +90,6 @@ Sanitized only; list in [DECISION_REGISTER §4](DECISION_REGISTER.md#4-dr-27-aud
 
 ## F. Sign-off
 
-R1 Authorization: **PENDING** (not yet authorized — see B1 item A10).
+R1 Authorization: **AUTHORIZED (OWNER KICKOFF DIRECTIVE)** — Owner Prathmesh Yadav explicitly authorized R1 development in the official R1 kickoff instruction. No separate written date or signature was provided; none is invented here.
 
-Authorized for R1 start: ☐ Yes ☐ With changes ☐ No · Date: ________ · Signature: Prathmesh Yadav
+Authorized for R1 start: ☑ Yes ☐ With changes ☐ No · Date: (not separately dated) · Signature: (authorized via owner kickoff directive; no separate written signature)

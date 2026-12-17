@@ -20,7 +20,7 @@
 
 ### G-A — before any R1 coding
 
-All 8 G-A decisions are **RECORDED**; R1 authorization remains **PENDING** until A10 and formal sign-off are complete:
+All 8 G-A decisions are **RECORDED**; R1 development is **AUTHORIZED (OWNER KICKOFF DIRECTIVE)** per [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off):
 
 | # | Prerequisite | Status | Recorded decision / remaining requirement |
 |---|---|---|---|
@@ -33,7 +33,7 @@ All 8 G-A decisions are **RECORDED**; R1 authorization remains **PENDING** until
 | A7 | DR-22 role model and legacy-role mapping | **DECIDED** | Three canonical roles: `SECRETARY`, `OPERATOR`, `AUDITOR`; legacy-role migration must be explicit |
 | A8 | DR-27 audit artifacts | **DECIDED** | Add sanitized audit report, test results and defect remediation roadmap (no secrets, `.env`, DB files, credentials, real farmer data); R1-M1 may proceed without artifacts only if absence is explicitly documented |
 | A9 | DR-29 Phase 0 pre-development blockers | **DECIDED** | Preserve stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning |
-| A10 | Reclassified Phase 0 gates + formal R1 authorization | **READY FOR SIGN-OFF** | Items 2, 5 (rounding), 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)). Formal R1 sign-off in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off) is pending |
+| A10 | Reclassified Phase 0 gates + formal R1 authorization | **AUTHORIZED (OWNER KICKOFF)** | Items 2, 5 (rounding), 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)). Explicitly authorized by owner kickoff directive in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off); no separate written date or signature invented |
 
 ### Later gates
 
