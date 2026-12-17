@@ -1,6 +1,6 @@
 # DairyMitra — Product Requirements (Phase 1 Planning)
 
-- Owner and sole author: Prathmesh Yadav · Status: **Planning baseline approved; G-A decisions recorded — R1 AUTHORIZATION PENDING.** Phase 0: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING** (no field validation or professional legal confirmation has occurred).
+- Owner and sole author: Prathmesh Yadav · Status: **Planning baseline approved; G-A decisions recorded — R1 AUTHORIZED (OWNER KICKOFF DIRECTIVE).** Phase 0: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING** (no field validation or professional legal confirmation has occurred).
 - Pack index: [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md) · [SYSTEM_ARCHITECTURE](SYSTEM_ARCHITECTURE.md) · [BUSINESS_RULES](BUSINESS_RULES.md) · [UX_WORKFLOWS](UX_WORKFLOWS.md) · [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) · [DECISION_REGISTER](DECISION_REGISTER.md) · [GITHUB_ENGINEERING_WORKFLOW](GITHUB_ENGINEERING_WORKFLOW.md) · [PHASE_1_APPROVAL_CHECKLIST](PHASE_1_APPROVAL_CHECKLIST.md)
 - Sources: Phase 0 in `research/phase-0/` (cited as P0-01…P0-09, P0-SUM, [CLOSURE](../../research/phase-0/PHASE_0_CLOSURE.md)).
 

@@ -1,8 +1,8 @@
 # DairyMitra — Phase 1 Approval Checklist
 
-- Owner and sole approver: **Prathmesh Yadav.** Status: **DOCUMENTATION CONSISTENCY VERIFIED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.**
-- Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Under owner-authorized conservative reclassification ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)), items 2, 5-rounding, and 6 gate **G-B** (R2/R3), while items 8 and 9 gate **G-C** (real data/production). `DR-27` permits `R1-M1` to proceed without audit artifacts if their absence is explicitly documented in the `R1-M1` baseline. Formal R1 authorization (§F) remains **PENDING** owner sign-off.
-- No implementation, issue, PR merge or deployment exists. Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING**; no field validation or professional legal/CA confirmation has occurred.
+- Owner and sole approver: **Prathmesh Yadav.** Status: **R1 EXPLICITLY AUTHORIZED BY OWNER (KICKOFF DIRECTIVE) — R1-M1 SUBMITTED FOR OWNER REVIEW.**
+- Planning baseline and all 8 G-A decisions are recorded from Prathmesh Yadav. Under owner-authorized conservative reclassification ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)), items 2, 5-rounding, and 6 gate **G-B** (R2/R3), while items 8 and 9 gate **G-C** (real data/production). `DR-27` permits `R1-M1` to proceed without audit artifacts if their absence is explicitly documented in the `R1-M1` baseline. Owner Prathmesh Yadav explicitly authorized R1 development at kickoff (§F); no separate written date or signature was executed.
+- No application code change, GitHub issue, or deployment exists; PRs #1–#6 are merged, and PR #7 submits the `R1-M1` baseline report for owner review (not merged). Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING**; no field validation or professional legal/CA confirmation has occurred.
 - Section B mirrors the gates in [DEVELOPMENT_ROADMAP §1](DEVELOPMENT_ROADMAP.md#1-approval-gates-authoritative), which is authoritative.
 
 ## A. Planning baseline (approved by Prathmesh Yadav)
@@ -30,7 +30,7 @@
 | A7 | DR-22 role model and legacy-role mapping | **DECIDED** | Three canonical roles: `SECRETARY`, `OPERATOR`, `AUDITOR`; legacy-role migration must be explicit ([BUSINESS_RULES §1](BUSINESS_RULES.md#1-roles-and-authority-rules-br-role)) |
 | A8 | DR-27 audit artifacts | **DECIDED** | Add sanitized audit report, test results and defect remediation roadmap (exclude secrets, `.env`, DB files, credentials, real farmer data); R1-M1 may proceed without artifacts only if absence is explicitly documented |
 | A9 | DR-29 Phase 0 pre-development blockers | **DECIDED** | Preserve stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning |
-| A10 | Reclassified Phase 0 gates + formal R1 authorization | **READY FOR SIGN-OFF** | Items 2, 5-rounding, 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)); `DR-27` `R1-M1` baseline condition documented; R1 sign-off (§F) pending |
+| A10 | Reclassified Phase 0 gates + formal R1 authorization | **AUTHORIZED (OWNER KICKOFF)** | Items 2, 5-rounding, 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)); `DR-27` `R1-M1` baseline condition documented in [R1_M1_BASELINE_REPORT](R1_M1_BASELINE_REPORT.md); R1 explicitly authorized by owner kickoff directive (§F) |
 
 ### B2. Required before a named later milestone (not before R1)
 
@@ -66,7 +66,7 @@ DR-17 (analyser/scale), DR-19 (farmer portal), DR-20 (authorship line in `docs/A
 - [ ] A friendly society can provide documents and two observation sessions
 - [ ] Hosting budget for real data is available (otherwise real data waits)
 - [ ] Local MongoDB is a standalone server, not a replica set (inferred from layout, P0-06)
-- [ ] Reported defects DEF-01..DEF-10 are as described in the audit reports (none independently reproduced)
+- [x] R1-M1 independently reproduced DEF-01, DEF-02, DEF-04 rate lookup, DEF-05, DEF-06 compensating-write failure, DEF-07, and DEF-08 under the exact evidence and limitations in [R1_M1_BASELINE_REPORT](R1_M1_BASELINE_REPORT.md); DEF-03 reproduced a concurrent service/audit/history race but **not** a duplicate financial reversal; DEF-04 as-of balance and DEF-06 failed-compensation orphan remain statically observed; DEF-09 is statically observed; DEF-10's fake-database test gap is statically observed and standalone transaction limitation reproduced. These findings do not claim the defects are fixed.
 
 ### C3. Proposed (awaiting your decision, not decided)
 
@@ -80,7 +80,7 @@ See [DECISION_REGISTER](DECISION_REGISTER.md): 8 G-A decisions are **DECIDED**; 
 
 - [ ] Real data is not entered until G-C is met
 - [ ] No legal or regulatory compliance claim until professional confirmation
-- [ ] Existing code is "claimed implemented, unverified" until R1-M1 runs it
+- [x] R1-M1 baseline verification has been run and reported; this does **not** mean existing application features are fully verified. The 72-test suite passed against `FakeDatabase` / `FakeMongoClient`; real-MongoDB reproduction evidence and all environment limitations are recorded in [R1_M1_BASELINE_REPORT](R1_M1_BASELINE_REPORT.md). Clean Windows installation remains pending / unverified.
 - [ ] CI tools are proposals; each installation needs your approval
 - [ ] You alone approve and merge financial, security, authorization and database PRs
 
@@ -90,6 +90,6 @@ Sanitized only; list in [DECISION_REGISTER §4](DECISION_REGISTER.md#4-dr-27-aud
 
 ## F. Sign-off
 
-R1 Authorization: **PENDING** (not yet authorized — see B1 item A10).
+R1 Authorization: **AUTHORIZED (OWNER KICKOFF DIRECTIVE)** — Owner Prathmesh Yadav explicitly authorized R1 development in the official R1 kickoff instruction. No separate written date or signature was provided; none is invented here.
 
-Authorized for R1 start: ☐ Yes ☐ With changes ☐ No · Date: ________ · Signature: Prathmesh Yadav
+Authorized for R1 start: ☑ Yes ☐ With changes ☐ No · Date: (not separately dated) · Signature: (authorized via owner kickoff directive; no separate written signature)

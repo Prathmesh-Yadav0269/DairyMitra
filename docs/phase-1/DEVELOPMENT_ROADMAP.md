@@ -1,8 +1,8 @@
 # DairyMitra — Development Roadmap (Phase 1 Planning)
 
-- Owner and sole author: Prathmesh Yadav · Status: **BLOCKER RECLASSIFICATION DOCUMENTED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.** **No dates or completion promises.** Progress is gated by exit conditions only.
+- Owner and sole author: Prathmesh Yadav · Status: **R1 EXPLICITLY AUTHORIZED (OWNER KICKOFF DIRECTIVE) — R1-M1 SUBMITTED FOR OWNER REVIEW (PR #7).** **No dates or completion promises.** Progress is gated by exit conditions only.
 - Naming: **R1–R5** are delivery phases. Not to be confused with Phase 0/Phase 1 planning.
-- Totals: **5 phases, 13 milestones.** Issue groups use the label `R<n>-M<m>`; no issues exist yet.
+- Totals: **5 phases, 13 milestones.** Issue groups use the label `R<n>-M<m>`; no issues exist yet (PR #7 submits `R1-M1` baseline for owner review).
 - Phase 0 status: **DESK RESEARCH COMPLETED — FIELD VALIDATION PENDING** ([closure](../../research/phase-0/PHASE_0_CLOSURE.md)).
 
 ## 0. Sequencing changes from the original five phases
@@ -20,7 +20,7 @@
 
 ### G-A — before any R1 coding
 
-All 8 G-A decisions are **RECORDED**; R1 authorization remains **PENDING** until A10 and formal sign-off are complete:
+All 8 G-A decisions are **RECORDED**; R1 development is **AUTHORIZED (OWNER KICKOFF DIRECTIVE)** per [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off):
 
 | # | Prerequisite | Status | Recorded decision / remaining requirement |
 |---|---|---|---|
@@ -33,7 +33,7 @@ All 8 G-A decisions are **RECORDED**; R1 authorization remains **PENDING** until
 | A7 | DR-22 role model and legacy-role mapping | **DECIDED** | Three canonical roles: `SECRETARY`, `OPERATOR`, `AUDITOR`; legacy-role migration must be explicit |
 | A8 | DR-27 audit artifacts | **DECIDED** | Add sanitized audit report, test results and defect remediation roadmap (no secrets, `.env`, DB files, credentials, real farmer data); R1-M1 may proceed without artifacts only if absence is explicitly documented |
 | A9 | DR-29 Phase 0 pre-development blockers | **DECIDED** | Preserve stricter Phase 0 pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning |
-| A10 | Reclassified Phase 0 gates + formal R1 authorization | **READY FOR SIGN-OFF** | Items 2, 5 (rounding), 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)). Formal R1 sign-off in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off) is pending |
+| A10 | Reclassified Phase 0 gates + formal R1 authorization | **AUTHORIZED (OWNER KICKOFF)** | Items 2, 5 (rounding), 6 reclassified to **G-B**; items 8, 9 reclassified to **G-C** ([readiness assessment](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md)). Explicitly authorized by owner kickoff directive in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off); no separate written date or signature invented |
 
 ### Later gates
 
@@ -70,7 +70,7 @@ P0-SUM classifies items 1–9 "must resolve before development". **Owner decisio
 | 8 backup target and restore drill | Must resolve before development (before real data) | DR-07 | **G-C** — blocks real data / production; R1 uses synthetic data only |
 | 9 DPDP role and processor contract | Must resolve before development of production use | DR-12 | **G-C** — blocks real data / production; R1 implements privacy-by-design on synthetic data |
 
-Consequently, **R1 is READY FOR EXPLICIT OWNER AUTHORIZATION** (technical foundations on synthetic data only; no real farmer data, no production pricing, no production deployment). Formal sign-off in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off) is still required before R1 coding starts.
+Consequently, **R1 is EXPLICITLY AUTHORIZED (OWNER KICKOFF DIRECTIVE)** for technical foundations on synthetic data only (no real farmer data, no production pricing, no production deployment), as recorded in [checklist §F](PHASE_1_APPROVAL_CHECKLIST.md#f-sign-off). `R1-M1` baseline and defect reproduction findings are submitted in PR #7 for owner review.
 
 ## 3. R1 — Foundation, Architecture and Security
 
