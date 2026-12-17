@@ -65,7 +65,7 @@ Classifications are those in P0-SUM "Unresolved items" and in the [closure docum
 | 19 | Documentation phase and authorship line | Can resolve during development | DR-20 | OPEN |
 | 20 | WCAG and accessibility references | Can defer to a later milestone | DR-21 | OPEN |
 
-Phase 1 planning does not reclassify these. Under **DR-29**, items 2, 5 (rounding), 6, 8 and 9 remain pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning. Note: DR-07 covers items 8 and 15, DR-03 covers items 2, 5 (rounding), 6.
+Phase 1 planning does not reclassify these. Under **DR-29**, items 2, 5 (rounding), 6, 8 and 9 remain pre-development blockers unless individually reviewed and explicitly reclassified with documented reasoning. See [PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS](PHASE_0_BLOCKER_CLOSURE_AND_R1_READINESS.md) for the per-blocker readiness assessment. Note: DR-07 covers items 8 and 15, DR-03 covers items 2, 5 (rounding), 6.
 
 ## 3. Blocking summary
 
