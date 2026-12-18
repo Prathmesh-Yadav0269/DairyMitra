@@ -71,7 +71,7 @@
 - [x] **Provisional `DR-31` file quotas** approved (`≤ 256 MiB` raw on 2 GiB test DB; `≤ 1 GiB` raw on ≥ 50 GiB local host; magic-byte allowlist `pdf/jpg/png/webp/csv`; **subject to `R5-M1` pilot telemetry before production**)
 - [x] **Single recommended ₹0 architecture (`DR-32`)** approved: self-hosted single-node local deployment (`Fastify static + Caddy tls internal + local PostgreSQL`) on already-owned hardware, with zero paid services
 - [x] **`crypto.scrypt` + `HttpOnly; Secure` HMAC cookies + CSRF synchronizer token** approved, keeping legacy Python files strictly as read-only reference until `R1-M3` archival PR
-- [ ] **Open operational confirmation (`MR-01`):** Confirm zero real farmer or production data exists before Phase 2/R1 data operations
+- [ ] **Open operational confirmation (`MR-01` — `BLOCKED / OPEN 2026-12-18`):** Zero real farmer/production data is **not yet established** due to `U-01` (`19` legacy docs in local `dairymitra_db`), `U-02` (`E:\dairymitra\.mongodb_data`), `U-03` (stopped `E:\postgre storage`), and `U-04` (external scope); see [MR01_ZERO_PRODUCTION_DATA_VERIFICATION.md](MR01_ZERO_PRODUCTION_DATA_VERIFICATION.md). R1 data operations remain blocked until owner resolves `U-01`..`U-04`.
 
 ---
 
