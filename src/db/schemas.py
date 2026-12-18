@@ -5,12 +5,25 @@ from typing import Any
 from pymongo.database import Database
 
 
-def _decimal_fields_schema(fields: tuple[str, ...]) -> dict[str, Any]:
+def _decimal_fields_schema(
+    fields: tuple[str, ...],
+    *,
+    history_fields: tuple[str, ...] = (),
+) -> dict[str, Any]:
     """Build a $jsonSchema requiring BSON decimal (Decimal128) on named fields."""
+    properties: dict[str, Any] = {field: {"bsonType": "decimal"} for field in fields}
+    if history_fields:
+        properties["correction_history"] = {
+            "bsonType": "array",
+            "items": {
+                "bsonType": "object",
+                "properties": {field: {"bsonType": "decimal"} for field in history_fields},
+            },
+        }
     return {
         "$jsonSchema": {
             "bsonType": "object",
-            "properties": {field: {"bsonType": "decimal"} for field in fields},
+            "properties": properties,
         }
     }
 
@@ -36,17 +49,28 @@ MONEY_COLLECTION_VALIDATORS: dict[str, dict[str, Any]] = {
             },
         }
     },
-    "milk_collections": _decimal_fields_schema(("rate_per_liter", "total_amount")),
-    "milk_sales": _decimal_fields_schema(("sale_rate_per_liter", "total_amount")),
+    "milk_collections": _decimal_fields_schema(
+        ("rate_per_liter", "total_amount"),
+        history_fields=("rate_per_liter", "total_amount"),
+    ),
+    "milk_sales": _decimal_fields_schema(
+        ("sale_rate_per_liter", "total_amount"),
+        history_fields=("sale_rate_per_liter", "total_amount"),
+    ),
     "inventory_items": _decimal_fields_schema(("unit_cost",)),
     "feed_purchases": _decimal_fields_schema(("unit_price", "total_amount")),
     "feed_sales": _decimal_fields_schema(
-        ("unit_price", "total_amount", "amount_paid", "balance_due")
+        ("unit_price", "total_amount", "amount_paid", "balance_due"),
+        history_fields=("unit_price", "total_amount", "amount_paid", "balance_due"),
     ),
     "farmer_payments": _decimal_fields_schema(
-        ("amount", "outstanding_before", "outstanding_after")
+        ("amount", "outstanding_before", "outstanding_after"),
+        history_fields=("amount", "outstanding_after"),
     ),
-    "financial_transactions": _decimal_fields_schema(("amount",)),
+    "financial_transactions": _decimal_fields_schema(
+        ("amount",),
+        history_fields=("amount",),
+    ),
 }
 
 

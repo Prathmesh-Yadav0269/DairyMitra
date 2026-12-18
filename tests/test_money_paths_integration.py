@@ -285,3 +285,102 @@ def test_slab_chart_and_corrections_persist_decimal128_in_real_mongodb(real_mong
     raw_pay = db["farmer_payments"].find_one({"payment_ref": pay["payment_ref"]})
     assert isinstance(raw_pay["amount"], Decimal128)
     assert isinstance(raw_pay["outstanding_after"], Decimal128)
+    assert isinstance(raw_pay["correction_history"][0]["amount"], Decimal128)
+
+
+@pytest.mark.integration
+def test_nested_correction_history_validators_reject_float_and_accept_decimal128_in_real_mongodb(
+    real_mongo_container,
+):
+    container, actor, db = real_mongo_container
+
+    # Negative: every monetary field inside correction_history across all 5 collections must reject BSON double
+    nested_float_probes = [
+        ("milk_collections", {"collection_ref": "NH-MC-1", "correction_history": [{"rate_per_liter": 40.0}]}),
+        ("milk_collections", {"collection_ref": "NH-MC-2", "correction_history": [{"total_amount": 400.0}]}),
+        ("milk_sales", {"sale_ref": "NH-MS-1", "correction_history": [{"sale_rate_per_liter": 50.0}]}),
+        ("milk_sales", {"sale_ref": "NH-MS-2", "correction_history": [{"total_amount": 500.0}]}),
+        ("feed_sales", {"sale_ref": "NH-FS-1", "correction_history": [{"unit_price": 300.0}]}),
+        ("feed_sales", {"sale_ref": "NH-FS-2", "correction_history": [{"total_amount": 600.0}]}),
+        ("feed_sales", {"sale_ref": "NH-FS-3", "correction_history": [{"amount_paid": 200.0}]}),
+        ("feed_sales", {"sale_ref": "NH-FS-4", "correction_history": [{"balance_due": 400.0}]}),
+        ("farmer_payments", {"payment_ref": "NH-FPY-1", "correction_history": [{"amount": 100.0}]}),
+        ("farmer_payments", {"payment_ref": "NH-FPY-2", "correction_history": [{"outstanding_after": 50.0}]}),
+        ("financial_transactions", {"transaction_ref": "NH-FIN-1", "correction_history": [{"amount": 250.0}]}),
+    ]
+    for coll_name, doc in nested_float_probes:
+        with pytest.raises(WriteError):
+            db[coll_name].insert_one(doc)
+
+    # Positive: service corrections on milk_sales, feed_sales, and financial_transactions persist Decimal128 in correction_history
+    msale = container.milk_sale_service.record_sale(
+        actor,
+        milk_type="COW",
+        quantity_liters="10.00",
+        sale_rate_per_liter="50.00",
+        buyer_name="Nested Test Buyer",
+    )
+    container.milk_sale_service.correct_sale(
+        actor,
+        msale["id"],
+        reason="Rate correction check",
+        sale_rate_per_liter="52.00",
+    )
+    raw_ms = db["milk_sales"].find_one({"sale_ref": msale["sale_ref"]})
+    assert isinstance(raw_ms["correction_history"][0]["sale_rate_per_liter"], Decimal128)
+    assert isinstance(raw_ms["correction_history"][0]["total_amount"], Decimal128)
+
+    farmer = container.farmer_service.register_farmer(
+        actor,
+        farmer_code="SYN201",
+        full_name="Feed Correction Farmer",
+        contact_number="9876500201",
+        village="Synthetic Village",
+        address="Synthetic Address",
+    )
+    item = container.inventory_service.register_item(
+        actor,
+        item_code="FEED-NH-1",
+        name="Feed NH",
+        category="CATTLE_FEED",
+        unit="BAG",
+        initial_stock="20.00",
+        unit_cost="400.00",
+    )
+    fsale = container.feed_sale_service.record_feed_sale(
+        actor,
+        farmer_id=farmer["id"],
+        item_id=item["id"],
+        quantity="2.00",
+        unit_price="450.00",
+        payment_method="CASH",
+        amount_paid="500.00",
+    )
+    container.feed_sale_service.correct_or_cancel_sale(
+        actor,
+        fsale["id"],
+        reason="Price adjustment check",
+        unit_price="460.00",
+    )
+    raw_fs = db["feed_sales"].find_one({"sale_ref": fsale["sale_ref"]})
+    assert isinstance(raw_fs["correction_history"][0]["unit_price"], Decimal128)
+    assert isinstance(raw_fs["correction_history"][0]["total_amount"], Decimal128)
+    assert isinstance(raw_fs["correction_history"][0]["amount_paid"], Decimal128)
+    assert isinstance(raw_fs["correction_history"][0]["balance_due"], Decimal128)
+
+    fin = container.finance_service.record_transaction(
+        actor,
+        tx_type="INCOME",
+        category="OTHER_INCOME",
+        account_type="CASH",
+        amount="300.00",
+        description="Manual income NH test",
+    )
+    container.finance_service.correct_transaction(
+        actor,
+        fin["id"],
+        reason="Manual amount fix",
+        amount="350.00",
+    )
+    raw_fin = db["financial_transactions"].find_one({"transaction_ref": fin["transaction_ref"]})
+    assert isinstance(raw_fin["correction_history"][0]["amount"], Decimal128)
