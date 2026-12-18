@@ -20,6 +20,7 @@ from src.db.repositories.feed_sale_repo import FeedSaleRepository
 from src.db.repositories.finance_repo import FinancialTransactionRepository
 from src.db.repositories.milk_collection_repo import MilkCollectionRepository
 from src.db.repositories.ml_repo import ForecastRepository
+from src.domain.money import from_decimal128
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize, has_permission
 from src.services.audit_service import AuditOutcome, AuditService
@@ -231,7 +232,7 @@ class ForecastingService:
             records = self._finance.search(limit=20000)
             for r in records:
                 if r.get("status") != "CANCELLED":
-                    amt = float(r["amount"])
+                    amt = float(from_decimal128(r["amount"], field_name="amount"))
                     sign = 1.0 if r["tx_type"] == "INCOME" else -1.0
                     daily_map[r["transaction_date"]] += sign * amt
         else:

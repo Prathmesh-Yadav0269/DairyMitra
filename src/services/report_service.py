@@ -28,6 +28,7 @@ from src.services.feed_sale_service import to_public_feed_sale
 from src.services.finance_service import FinanceService
 from src.services.inventory_service import to_public_item
 from src.services.milk_collection_service import to_public_collection
+from src.domain.money import add_money, from_decimal128, sum_money
 from src.services.milk_rate_service import round_currency
 
 
@@ -47,11 +48,11 @@ def _aggregate_collection_group(records: list[dict[str, Any]]) -> dict[str, Any]
 
     for rec in records:
         qty = Decimal(str(rec["quantity_liters"]))
-        amt = Decimal(str(rec["total_amount"]))
+        amt = from_decimal128(rec["total_amount"], field_name="total_amount")
         fat = Decimal(str(rec["fat_percent"]))
         snf = Decimal(str(rec["snf_percent"]))
         total_qty += qty
-        total_amt += amt
+        total_amt = add_money(total_amt, amt)
         weighted_fat += qty * fat
         weighted_snf += qty * snf
 
@@ -60,7 +61,7 @@ def _aggregate_collection_group(records: list[dict[str, Any]]) -> dict[str, Any]
     return {
         "entries": len(records),
         "total_quantity_liters": float(round_currency(total_qty)),
-        "total_amount": float(round_currency(total_amt)),
+        "total_amount": total_amt,
         "weighted_avg_fat": avg_fat,
         "weighted_avg_snf": avg_snf,
     }
@@ -71,12 +72,13 @@ def _aggregate_sales_group(records: list[dict[str, Any]]) -> dict[str, Any]:
     total_amt = Decimal("0.00")
     for rec in records:
         total_qty += Decimal(str(rec["quantity_liters"]))
-        total_amt += Decimal(str(rec["total_amount"]))
-    avg_rate = float(round_currency(total_amt / total_qty)) if total_qty > 0 else 0.0
+        total_amt = add_money(total_amt, from_decimal128(rec["total_amount"], field_name="total_amount"))
+    # LEGACY_DR03_ROUNDING: weighted average rate division pending DR-03 decision.
+    avg_rate = round_currency(total_amt / total_qty) if total_qty > 0 else Decimal("0.00")
     return {
         "entries": len(records),
         "total_quantity_liters": float(round_currency(total_qty)),
-        "total_amount": float(round_currency(total_amt)),
+        "total_amount": total_amt,
         "weighted_avg_rate": avg_rate,
     }
 
@@ -284,12 +286,15 @@ class ReportService:
         docs = self._inventory.search(category=clean_cat, limit=1000)
         items = [to_public_item(doc) for doc in docs]
         low_stock_items = [item for item in items if item["is_low_stock"]]
-        total_val = sum((Decimal(str(i["stock_value"])) for i in items if i["is_active"]), Decimal("0.00"))
+        total_val = sum_money(
+            (i["stock_value"] for i in items if i["is_active"]),
+            field_name="total_valuation",
+        )
         return {
             "total_items": len(items),
             "active_items": sum(1 for i in items if i["is_active"]),
             "low_stock_count": len(low_stock_items),
-            "total_valuation": float(round_currency(total_val)),
+            "total_valuation": total_val,
             "low_stock_items": low_stock_items,
             "items": low_stock_items if low_stock_only else items,
         }
@@ -308,21 +313,32 @@ class ReportService:
         clean_start, clean_end = _validate_date_range(start_date, end_date)
         docs = self._feed_purchases.search(start_date=clean_start, end_date=clean_end, limit=2000)
         total_qty = sum((Decimal(str(d["quantity"])) for d in docs), Decimal("0.00"))
-        total_amt = sum((Decimal(str(d["total_amount"])) for d in docs), Decimal("0.00"))
-        paid_amt = sum(
-            (Decimal(str(d["total_amount"])) for d in docs if d.get("payment_status") == "PAID"),
-            Decimal("0.00"),
+        total_amt = sum_money(
+            (from_decimal128(d["total_amount"], field_name="total_amount") for d in docs),
+            field_name="total_amount",
         )
-        credit_amt = sum(
-            (Decimal(str(d["total_amount"])) for d in docs if d.get("payment_status") == "CREDIT"),
-            Decimal("0.00"),
+        paid_amt = sum_money(
+            (
+                from_decimal128(d["total_amount"], field_name="total_amount")
+                for d in docs
+                if d.get("payment_status") == "PAID"
+            ),
+            field_name="paid_amount",
+        )
+        credit_amt = sum_money(
+            (
+                from_decimal128(d["total_amount"], field_name="total_amount")
+                for d in docs
+                if d.get("payment_status") == "CREDIT"
+            ),
+            field_name="credit_amount",
         )
         return {
             "entries": len(docs),
             "total_quantity": float(round_currency(total_qty)),
-            "total_amount": float(round_currency(total_amt)),
-            "paid_amount": float(round_currency(paid_amt)),
-            "credit_amount": float(round_currency(credit_amt)),
+            "total_amount": total_amt,
+            "paid_amount": paid_amt,
+            "credit_amount": credit_amt,
             "records": [to_public_purchase(d) for d in docs],
         }
 
@@ -341,16 +357,25 @@ class ReportService:
         raw_docs = self._feed_sales.search(start_date=clean_start, end_date=clean_end, limit=2000)
         active = [d for d in raw_docs if d.get("status") != "CANCELLED"]
         total_qty = sum((Decimal(str(d["quantity"])) for d in active), Decimal("0.00"))
-        total_amt = sum((Decimal(str(d["total_amount"])) for d in active), Decimal("0.00"))
-        total_paid = sum((Decimal(str(d["amount_paid"])) for d in active), Decimal("0.00"))
-        total_due = sum((Decimal(str(d["balance_due"])) for d in active), Decimal("0.00"))
+        total_amt = sum_money(
+            (from_decimal128(d["total_amount"], field_name="total_amount") for d in active),
+            field_name="total_amount",
+        )
+        total_paid = sum_money(
+            (from_decimal128(d["amount_paid"], field_name="amount_paid") for d in active),
+            field_name="total_collected",
+        )
+        total_due = sum_money(
+            (from_decimal128(d["balance_due"], field_name="balance_due") for d in active),
+            field_name="total_credit_due",
+        )
         return {
             "entries": len(active),
             "cancelled_count": len(raw_docs) - len(active),
             "total_quantity": float(round_currency(total_qty)),
-            "total_amount": float(round_currency(total_amt)),
-            "total_collected": float(round_currency(total_paid)),
-            "total_credit_due": float(round_currency(total_due)),
+            "total_amount": total_amt,
+            "total_collected": total_paid,
+            "total_credit_due": total_due,
             "records": [to_public_feed_sale(d) for d in active],
         }
 
@@ -368,17 +393,20 @@ class ReportService:
         clean_start, clean_end = _validate_date_range(start_date, end_date)
         raw_docs = self._payments.search(start_date=clean_start, end_date=clean_end, limit=2000)
         active = [d for d in raw_docs if d.get("status") != "CANCELLED"]
-        total_paid = sum((Decimal(str(d["amount"])) for d in active), Decimal("0.00"))
+        total_paid = sum_money(
+            (from_decimal128(d["amount"], field_name="amount") for d in active),
+            field_name="total_paid",
+        )
         balances = self._farmer_payment_service.list_outstanding_balances(actor)
-        total_outstanding = sum(
-            (Decimal(str(b["net_payable_balance"])) for b in balances if b["net_payable_balance"] > 0),
-            Decimal("0.00"),
+        total_outstanding = sum_money(
+            (b["net_payable_balance"] for b in balances if b["net_payable_balance"] > 0),
+            field_name="total_outstanding_payables",
         )
         return {
             "entries": len(active),
             "cancelled_count": len(raw_docs) - len(active),
-            "total_paid": float(round_currency(total_paid)),
-            "total_outstanding_payables": float(round_currency(total_outstanding)),
+            "total_paid": total_paid,
+            "total_outstanding_payables": total_outstanding,
             "outstanding_farmers": [b for b in balances if b["net_payable_balance"] > 0],
             "records": [to_public_payment(d) for d in active],
         }

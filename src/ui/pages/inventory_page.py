@@ -60,7 +60,7 @@ def render_inventory_page(container: AppContainer, actor: ActorContext | None, l
                         description=desc or None,
                         min_stock_level=min_stock,
                         initial_stock=init_stock,
-                        unit_cost=unit_cost,
+                        unit_cost=f"{unit_cost:.2f}",
                     )
                     st.success(f"{created['item_code']} - {created['name']}")
                     st.rerun()
@@ -138,7 +138,7 @@ def render_inventory_page(container: AppContainer, actor: ActorContext | None, l
                                 sel_id,
                                 name=u_name,
                                 min_stock_level=u_min,
-                                unit_cost=u_cost,
+                                unit_cost=f"{u_cost:.2f}",
                                 is_active=u_active,
                             )
                             st.success(t("save_changes", lang))

@@ -1,5 +1,6 @@
 """Tests for Phase 2 Milk Collection, Configurable Rates, Corrections, and Audit."""
 
+from decimal import Decimal
 import pytest
 
 from src.core.exceptions import NotFoundError, ValidationError
@@ -57,9 +58,9 @@ def test_collection_with_manual_rate_and_decimal_precision(
     assert entry["collection_date"] == "2026-12-10"
     assert entry["shift"] == "EVENING"
     assert entry["rate_source"] == "MANUAL"
-    assert entry["rate_per_liter"] == 42.55
+    assert entry["rate_per_liter"] == Decimal("42.55")
     # 12.35 * 42.55 = 525.4925 -> 525.49
-    assert entry["total_amount"] == 525.49
+    assert entry["total_amount"] == Decimal("525.49")
 
 
 def test_collection_with_configured_linear_and_slab_rules(

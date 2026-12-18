@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 from bson import ObjectId
+from bson.decimal128 import Decimal128
 from pymongo import ASCENDING, DESCENDING, ReturnDocument
 
 from src.db.indexes import INVENTORY_ITEMS_COLLECTION, STOCK_MOVEMENTS_COLLECTION
@@ -86,7 +87,7 @@ class InventoryItemRepository(BaseRepository):
         *,
         require_active: bool = False,
         min_stock_required: float | None = None,
-        new_unit_cost: float | None = None,
+        new_unit_cost: Decimal128 | None = None,
     ) -> dict[str, Any] | None:
         """Atomically increment or decrement stock with non-negative guard."""
         query: dict[str, Any] = {"_id": item_id}

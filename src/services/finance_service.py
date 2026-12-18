@@ -19,10 +19,16 @@ from src.core.validators import (
 )
 from src.db.repositories.base import utc_now
 from src.db.repositories.finance_repo import FinancialTransactionRepository
+from src.domain.money import (
+    add_money,
+    format_money_str,
+    from_decimal128,
+    subtract_money,
+    to_decimal128,
+)
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.audit_service import AuditOutcome, AuditService
-from src.services.milk_rate_service import round_currency
 
 _ALLOWED_TX_STATUSES = {"RECORDED", "CORRECTED", "CANCELLED"}
 
@@ -34,13 +40,20 @@ def payment_method_to_account_type(payment_method: str) -> str:
 
 def to_public_finance_tx(doc: dict[str, Any]) -> dict[str, Any]:
     """Convert raw financial transaction document into clean dict."""
+    history = [
+        {
+            **h,
+            "amount": from_decimal128(h["amount"], field_name="amount"),
+        }
+        for h in doc.get("correction_history", [])
+    ]
     return {
         "id": str(doc["_id"]),
         "transaction_ref": doc["transaction_ref"],
         "tx_type": doc["tx_type"],
         "category": doc["category"],
         "account_type": doc["account_type"],
-        "amount": doc["amount"],
+        "amount": from_decimal128(doc["amount"], field_name="amount"),
         "transaction_datetime": doc["transaction_datetime"],
         "transaction_date": doc["transaction_date"],
         "description": doc["description"],
@@ -50,7 +63,7 @@ def to_public_finance_tx(doc: dict[str, Any]) -> dict[str, Any]:
         "status": doc["status"],
         "recorded_by_id": doc["recorded_by_id"],
         "recorded_by_username": doc["recorded_by_username"],
-        "correction_history": list(doc.get("correction_history", [])),
+        "correction_history": history,
         "created_at": doc.get("created_at"),
         "updated_at": doc.get("updated_at"),
     }
@@ -176,7 +189,7 @@ class FinanceService:
             "tx_type": clean_type,
             "category": clean_cat,
             "account_type": clean_acct,
-            "amount": float(clean_amt),
+            "amount": to_decimal128(clean_amt, field_name="amount"),
             "transaction_datetime": clean_dt,
             "transaction_date": clean_date,
             "description": clean_desc,
@@ -206,7 +219,7 @@ class FinanceService:
                 "tx_type": clean_type,
                 "category": clean_cat,
                 "account_type": clean_acct,
-                "amount": float(clean_amt),
+                "amount": format_money_str(clean_amt),
                 "source_module": source_module,
             },
         )
@@ -351,10 +364,11 @@ class FinanceService:
             if account_type is not None
             else existing["account_type"]
         )
+        old_amt = from_decimal128(existing["amount"], field_name="amount")
         new_amt = (
             validate_positive_amount(amount, "amount")
             if amount is not None
-            else Decimal(str(existing["amount"]))
+            else old_amt
         )
         new_desc = (
             require_non_empty_str(description, "description", min_len=3, max_len=300)
@@ -382,7 +396,7 @@ class FinanceService:
             {
                 "category": new_cat,
                 "account_type": new_acct,
-                "amount": float(new_amt),
+                "amount": to_decimal128(new_amt, field_name="amount"),
                 "description": new_desc,
                 "status": new_status,
                 "correction_history": history,
@@ -402,8 +416,8 @@ class FinanceService:
             metadata={
                 "transaction_ref": existing["transaction_ref"],
                 "reason": reason,
-                "old_amount": existing["amount"],
-                "new_amount": float(new_amt),
+                "old_amount": format_money_str(old_amt),
+                "new_amount": format_money_str(new_amt),
                 "new_status": new_status,
             },
         )
@@ -439,50 +453,50 @@ class FinanceService:
         )
 
         for tx in active:
-            amt = Decimal(str(tx["amount"]))
+            amt = from_decimal128(tx["amount"], field_name="amount")
             t_type = tx["tx_type"]
             acct = tx["account_type"]
             dt = tx["transaction_date"]
             cat = tx["category"]
 
-            by_category[(t_type, cat)] += amt
+            by_category[(t_type, cat)] = add_money(by_category[(t_type, cat)], amt)
             if t_type == "INCOME":
-                total_income += amt
-                by_date[dt]["income"] += amt
+                total_income = add_money(total_income, amt)
+                by_date[dt]["income"] = add_money(by_date[dt]["income"], amt)
                 if acct == "CASH":
-                    cash_in += amt
+                    cash_in = add_money(cash_in, amt)
                 else:
-                    bank_in += amt
+                    bank_in = add_money(bank_in, amt)
             else:
-                total_expense += amt
-                by_date[dt]["expense"] += amt
+                total_expense = add_money(total_expense, amt)
+                by_date[dt]["expense"] = add_money(by_date[dt]["expense"], amt)
                 if acct == "CASH":
-                    cash_out += amt
+                    cash_out = add_money(cash_out, amt)
                 else:
-                    bank_out += amt
+                    bank_out = add_money(bank_out, amt)
 
-        cash_bal = round_currency(cash_in - cash_out)
-        bank_bal = round_currency(bank_in - bank_out)
-        net_bal = round_currency(total_income - total_expense)
+        cash_bal = subtract_money(cash_in, cash_out)
+        bank_bal = subtract_money(bank_in, bank_out)
+        net_bal = subtract_money(total_income, total_expense)
 
         return {
-            "total_income": float(round_currency(total_income)),
-            "total_expense": float(round_currency(total_expense)),
-            "net_balance": float(net_bal),
-            "cash_balance": float(cash_bal),
-            "bank_balance": float(bank_bal),
+            "total_income": total_income,
+            "total_expense": total_expense,
+            "net_balance": net_bal,
+            "cash_balance": cash_bal,
+            "bank_balance": bank_bal,
             "active_count": len(active),
             "cancelled_count": len(raw_tx) - len(active),
             "by_category": [
-                {"tx_type": k[0], "category": k[1], "total_amount": float(round_currency(v))}
+                {"tx_type": k[0], "category": k[1], "total_amount": v}
                 for k, v in sorted(by_category.items())
             ],
             "daily": [
                 {
                     "transaction_date": dt,
-                    "income": float(round_currency(vals["income"])),
-                    "expense": float(round_currency(vals["expense"])),
-                    "net": float(round_currency(vals["income"] - vals["expense"])),
+                    "income": vals["income"],
+                    "expense": vals["expense"],
+                    "net": subtract_money(vals["income"], vals["expense"]),
                 }
                 for dt, vals in sorted(by_date.items(), reverse=True)
             ],

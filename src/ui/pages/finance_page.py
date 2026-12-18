@@ -63,7 +63,7 @@ def render_finance_page(container: AppContainer, actor: ActorContext | None, lan
                         tx_type=tx_type,
                         category=category,
                         account_type=account_type,
-                        amount=amount,
+                        amount=f"{amount:.2f}",
                         description=desc,
                         transaction_datetime=tx_date,
                         external_reference=ext_ref or None,
@@ -132,7 +132,7 @@ def render_finance_page(container: AppContainer, actor: ActorContext | None, lan
                                         verified,
                                         sel_tid,
                                         reason=c_reason,
-                                        amount=c_amt,
+                                        amount=f"{c_amt:.2f}",
                                         description=c_desc,
                                         cancel_tx=c_cancel,
                                     )

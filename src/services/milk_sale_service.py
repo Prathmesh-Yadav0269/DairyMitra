@@ -18,6 +18,7 @@ from src.core.validators import (
 )
 from src.db.repositories.base import utc_now
 from src.db.repositories.milk_sale_repo import MilkSaleRepository
+from src.domain.money import format_money_str, from_decimal128, multiply_money, to_decimal128
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.audit_service import AuditOutcome, AuditService
@@ -29,6 +30,14 @@ _ALLOWED_SALE_STATUSES = {"RECORDED", "CORRECTED", "CANCELLED"}
 
 def to_public_sale(doc: dict[str, Any]) -> dict[str, Any]:
     """Convert raw milk sale document into clean application dict."""
+    history = [
+        {
+            **h,
+            "sale_rate_per_liter": from_decimal128(h["sale_rate_per_liter"], field_name="sale_rate_per_liter"),
+            "total_amount": from_decimal128(h["total_amount"], field_name="total_amount"),
+        }
+        for h in doc.get("correction_history", [])
+    ]
     return {
         "id": str(doc["_id"]),
         "sale_ref": doc["sale_ref"],
@@ -36,8 +45,8 @@ def to_public_sale(doc: dict[str, Any]) -> dict[str, Any]:
         "sale_date": doc["sale_date"],
         "milk_type": doc["milk_type"],
         "quantity_liters": doc["quantity_liters"],
-        "sale_rate_per_liter": doc["sale_rate_per_liter"],
-        "total_amount": doc["total_amount"],
+        "sale_rate_per_liter": from_decimal128(doc["sale_rate_per_liter"], field_name="sale_rate_per_liter"),
+        "total_amount": from_decimal128(doc["total_amount"], field_name="total_amount"),
         "buyer_name": doc["buyer_name"],
         "buyer_type": doc["buyer_type"],
         "buyer_contact": doc.get("buyer_contact"),
@@ -45,7 +54,7 @@ def to_public_sale(doc: dict[str, Any]) -> dict[str, Any]:
         "recorded_by_id": doc["recorded_by_id"],
         "recorded_by_username": doc["recorded_by_username"],
         "notes": doc.get("notes") or "",
-        "correction_history": list(doc.get("correction_history", [])),
+        "correction_history": history,
         "created_at": doc.get("created_at"),
         "updated_at": doc.get("updated_at"),
     }
@@ -101,7 +110,8 @@ class MilkSaleService:
             else ""
         )
 
-        total_amount = round_currency(clean_qty * clean_rate)
+        # LEGACY_DR03_ROUNDING: existing 2-dp rounding preserved pending DR-03 decision.
+        total_amount = round_currency(multiply_money(clean_qty, clean_rate))
         sale_ref = f"MS-{clean_date.replace('-', '')}-{secrets.token_hex(3).upper()}"
 
         created = self._sales.create(
@@ -111,8 +121,8 @@ class MilkSaleService:
                 "sale_date": clean_date,
                 "milk_type": clean_milk,
                 "quantity_liters": float(clean_qty),
-                "sale_rate_per_liter": float(clean_rate),
-                "total_amount": float(total_amount),
+                "sale_rate_per_liter": to_decimal128(clean_rate, field_name="sale_rate_per_liter"),
+                "total_amount": to_decimal128(total_amount, field_name="total_amount"),
                 "buyer_name": clean_buyer,
                 "buyer_type": clean_buyer_type,
                 "buyer_contact": clean_contact,
@@ -135,8 +145,8 @@ class MilkSaleService:
                 "sale_ref": sale_ref,
                 "milk_type": clean_milk,
                 "quantity_liters": float(clean_qty),
-                "sale_rate_per_liter": float(clean_rate),
-                "total_amount": float(total_amount),
+                "sale_rate_per_liter": format_money_str(clean_rate),
+                "total_amount": format_money_str(total_amount),
                 "buyer_type": clean_buyer_type,
             },
         )
@@ -236,7 +246,7 @@ class MilkSaleService:
         new_rate = (
             validate_rate_per_liter(sale_rate_per_liter)
             if sale_rate_per_liter is not None
-            else Decimal(str(existing["sale_rate_per_liter"]))
+            else from_decimal128(existing["sale_rate_per_liter"], field_name="sale_rate_per_liter")
         )
         new_buyer = (
             require_non_empty_str(buyer_name, "buyer_name", min_len=2, max_len=120)
@@ -251,7 +261,8 @@ class MilkSaleService:
             if buyer_contact is not _UNSET
             else existing.get("buyer_contact")
         )
-        new_amount = round_currency(new_qty * new_rate)
+        # LEGACY_DR03_ROUNDING: existing 2-dp rounding preserved pending DR-03 decision.
+        new_amount = round_currency(multiply_money(new_qty, new_rate))
         new_status = "CANCELLED" if cancel_sale else "CORRECTED"
 
         prior_snapshot = {
@@ -275,8 +286,8 @@ class MilkSaleService:
             {
                 "milk_type": new_milk,
                 "quantity_liters": float(new_qty),
-                "sale_rate_per_liter": float(new_rate),
-                "total_amount": float(new_amount),
+                "sale_rate_per_liter": to_decimal128(new_rate, field_name="sale_rate_per_liter"),
+                "total_amount": to_decimal128(new_amount, field_name="total_amount"),
                 "buyer_name": new_buyer,
                 "buyer_type": new_buyer_type,
                 "buyer_contact": new_contact,
@@ -298,8 +309,8 @@ class MilkSaleService:
             metadata={
                 "sale_ref": existing["sale_ref"],
                 "reason": clean_reason,
-                "old_amount": existing["total_amount"],
-                "new_amount": float(new_amount),
+                "old_amount": format_money_str(from_decimal128(existing["total_amount"], field_name="total_amount")),
+                "new_amount": format_money_str(new_amount),
                 "new_status": new_status,
             },
         )

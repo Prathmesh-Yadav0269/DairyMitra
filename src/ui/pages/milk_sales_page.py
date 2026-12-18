@@ -70,7 +70,7 @@ def render_milk_sales_page(
                         verified,
                         milk_type=milk_type,
                         quantity_liters=quantity,
-                        sale_rate_per_liter=sale_rate,
+                        sale_rate_per_liter=f"{sale_rate:.2f}",
                         buyer_name=buyer_name,
                         buyer_type=buyer_type,
                         buyer_contact=buyer_contact or None,
@@ -171,7 +171,7 @@ def render_milk_sales_page(
                                         selected_sale_id,
                                         reason=c_reason,
                                         quantity_liters=c_qty,
-                                        sale_rate_per_liter=c_rate,
+                                        sale_rate_per_liter=f"{c_rate:.2f}",
                                         buyer_name=c_buyer,
                                         cancel_sale=c_cancel,
                                     )

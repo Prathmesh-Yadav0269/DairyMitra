@@ -21,25 +21,40 @@ from src.db.repositories.farmer_payment_repo import FarmerPaymentRepository
 from src.db.repositories.farmer_repo import FarmerRepository
 from src.db.repositories.feed_sale_repo import FeedSaleRepository
 from src.db.repositories.milk_collection_repo import MilkCollectionRepository
+from src.domain.money import (
+    add_money,
+    format_money_str,
+    from_decimal128,
+    subtract_money,
+    sum_money,
+    to_decimal128,
+)
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.audit_service import AuditOutcome, AuditService
 from src.services.finance_service import FinanceService, payment_method_to_account_type
-from src.services.milk_rate_service import round_currency
 
 _ALLOWED_PAYMENT_STATUSES = {"RECORDED", "CORRECTED", "CANCELLED"}
 
 
 def to_public_payment(doc: dict[str, Any]) -> dict[str, Any]:
+    history = [
+        {
+            **h,
+            "amount": from_decimal128(h["amount"], field_name="amount"),
+            "outstanding_after": from_decimal128(h["outstanding_after"], field_name="outstanding_after"),
+        }
+        for h in doc.get("correction_history", [])
+    ]
     return {
         "id": str(doc["_id"]),
         "payment_ref": doc["payment_ref"],
         "farmer_id": str(doc["farmer_id"]),
         "farmer_code": doc["farmer_code"],
         "farmer_name": doc["farmer_name"],
-        "amount": doc["amount"],
-        "outstanding_before": doc["outstanding_before"],
-        "outstanding_after": doc["outstanding_after"],
+        "amount": from_decimal128(doc["amount"], field_name="amount"),
+        "outstanding_before": from_decimal128(doc["outstanding_before"], field_name="outstanding_before"),
+        "outstanding_after": from_decimal128(doc["outstanding_after"], field_name="outstanding_after"),
         "payment_scope": doc["payment_scope"],
         "payment_method": doc["payment_method"],
         "payment_datetime": doc["payment_datetime"],
@@ -48,7 +63,7 @@ def to_public_payment(doc: dict[str, Any]) -> dict[str, Any]:
         "status": doc["status"],
         "recorded_by_username": doc["recorded_by_username"],
         "notes": doc.get("notes") or "",
-        "correction_history": list(doc.get("correction_history", [])),
+        "correction_history": history,
     }
 
 
@@ -76,33 +91,33 @@ class FarmerPaymentService:
         farmer_oid: ObjectId = farmer_doc["_id"]
 
         collections = self._collections.search(farmer_id=farmer_oid, limit=5000)
-        gross_milk = sum(
-            (Decimal(str(c["total_amount"])) for c in collections if c.get("status") != "VOIDED"),
-            Decimal("0.00"),
+        gross_milk = sum_money(
+            (from_decimal128(c["total_amount"], field_name="total_amount") for c in collections if c.get("status") != "VOIDED"),
+            field_name="gross_milk_earnings",
         )
 
         feed_sales = self._feed_sales.search(farmer_id=farmer_oid, limit=5000)
-        feed_credit_dues = sum(
-            (Decimal(str(s["balance_due"])) for s in feed_sales if s.get("status") != "CANCELLED"),
-            Decimal("0.00"),
+        feed_credit_dues = sum_money(
+            (from_decimal128(s["balance_due"], field_name="balance_due") for s in feed_sales if s.get("status") != "CANCELLED"),
+            field_name="feed_credit_dues",
         )
 
         payments = self._payments.search(farmer_id=farmer_oid, limit=5000)
-        total_paid = sum(
-            (Decimal(str(p["amount"])) for p in payments if p.get("status") != "CANCELLED"),
-            Decimal("0.00"),
+        total_paid = sum_money(
+            (from_decimal128(p["amount"], field_name="amount") for p in payments if p.get("status") != "CANCELLED"),
+            field_name="total_payments_made",
         )
 
-        net_payable = round_currency(gross_milk - feed_credit_dues - total_paid)
+        net_payable = subtract_money(subtract_money(gross_milk, feed_credit_dues), total_paid)
         return {
             "farmer_id": str(farmer_oid),
             "farmer_code": farmer_doc["farmer_code"],
             "farmer_name": farmer_doc["full_name"],
             "is_active": bool(farmer_doc.get("is_active", False)),
-            "gross_milk_earnings": float(round_currency(gross_milk)),
-            "feed_credit_dues": float(round_currency(feed_credit_dues)),
-            "total_payments_made": float(round_currency(total_paid)),
-            "net_payable_balance": float(net_payable),
+            "gross_milk_earnings": gross_milk,
+            "feed_credit_dues": feed_credit_dues,
+            "total_payments_made": total_paid,
+            "net_payable_balance": net_payable,
         }
 
     def get_farmer_balance(self, actor: ActorContext | None, farmer_id: str) -> dict[str, Any]:
@@ -141,25 +156,22 @@ class FarmerPaymentService:
         for c in self._collections.search(limit=20000):
             if c.get("status") != "VOIDED":
                 fid = str(c["farmer_id"])
-                gross_by_farmer[fid] = gross_by_farmer.get(fid, Decimal("0.00")) + Decimal(
-                    str(c["total_amount"])
-                )
+                amt = from_decimal128(c["total_amount"], field_name="total_amount")
+                gross_by_farmer[fid] = add_money(gross_by_farmer.get(fid, Decimal("0.00")), amt)
 
         credit_by_farmer: dict[str, Decimal] = {}
         for s in self._feed_sales.search(limit=20000):
             if s.get("status") != "CANCELLED":
                 fid = str(s["farmer_id"])
-                credit_by_farmer[fid] = credit_by_farmer.get(fid, Decimal("0.00")) + Decimal(
-                    str(s["balance_due"])
-                )
+                due = from_decimal128(s["balance_due"], field_name="balance_due")
+                credit_by_farmer[fid] = add_money(credit_by_farmer.get(fid, Decimal("0.00")), due)
 
         paid_by_farmer: dict[str, Decimal] = {}
         for p in self._payments.search(limit=20000):
             if p.get("status") != "CANCELLED":
                 fid = str(p["farmer_id"])
-                paid_by_farmer[fid] = paid_by_farmer.get(fid, Decimal("0.00")) + Decimal(
-                    str(p["amount"])
-                )
+                amt = from_decimal128(p["amount"], field_name="amount")
+                paid_by_farmer[fid] = add_money(paid_by_farmer.get(fid, Decimal("0.00")), amt)
 
         balances: list[dict[str, Any]] = []
         for f in farmers:
@@ -167,16 +179,16 @@ class FarmerPaymentService:
             gross_milk = gross_by_farmer.get(fid, Decimal("0.00"))
             feed_credit = credit_by_farmer.get(fid, Decimal("0.00"))
             total_paid = paid_by_farmer.get(fid, Decimal("0.00"))
-            net_payable = round_currency(gross_milk - feed_credit - total_paid)
+            net_payable = subtract_money(subtract_money(gross_milk, feed_credit), total_paid)
             row = {
                 "farmer_id": fid,
                 "farmer_code": f["farmer_code"],
                 "farmer_name": f["full_name"],
                 "is_active": bool(f.get("is_active", False)),
-                "gross_milk_earnings": float(round_currency(gross_milk)),
-                "feed_credit_dues": float(round_currency(feed_credit)),
-                "total_payments_made": float(round_currency(total_paid)),
-                "net_payable_balance": float(net_payable),
+                "gross_milk_earnings": gross_milk,
+                "feed_credit_dues": feed_credit,
+                "total_payments_made": total_paid,
+                "net_payable_balance": net_payable,
             }
             if not only_with_dues or row["net_payable_balance"] > 0:
                 balances.append(row)
@@ -229,7 +241,7 @@ class FarmerPaymentService:
             raise ConflictError("Duplicate farmer payment submission rejected.")
 
         balance = self._compute_balance_for_doc(farmer_doc)
-        net_due = Decimal(str(balance["net_payable_balance"]))
+        net_due = balance["net_payable_balance"]
         if net_due <= 0:
             raise ValidationError("Farmer has no outstanding payable balance.", field="amount")
         if clean_amt > net_due:
@@ -238,7 +250,7 @@ class FarmerPaymentService:
                 field="amount",
             )
 
-        outstanding_after = round_currency(net_due - clean_amt)
+        outstanding_after = subtract_money(net_due, clean_amt)
         payment_scope = "FULL" if outstanding_after == 0 else "PARTIAL"
         payment_ref = f"FPY-{clean_date.replace('-', '')}-{secrets.token_hex(3).upper()}"
 
@@ -247,9 +259,9 @@ class FarmerPaymentService:
             "farmer_id": farmer_oid,
             "farmer_code": farmer_doc["farmer_code"],
             "farmer_name": farmer_doc["full_name"],
-            "amount": float(clean_amt),
-            "outstanding_before": float(net_due),
-            "outstanding_after": float(outstanding_after),
+            "amount": to_decimal128(clean_amt, field_name="amount"),
+            "outstanding_before": to_decimal128(net_due, field_name="outstanding_before"),
+            "outstanding_after": to_decimal128(outstanding_after, field_name="outstanding_after"),
             "payment_scope": payment_scope,
             "payment_method": clean_method,
             "payment_datetime": clean_dt,
@@ -293,7 +305,7 @@ class FarmerPaymentService:
             metadata={
                 "payment_ref": payment_ref,
                 "farmer_code": farmer_doc["farmer_code"],
-                "amount": float(clean_amt),
+                "amount": format_money_str(clean_amt),
                 "payment_scope": payment_scope,
                 "payment_method": clean_method,
             },
@@ -372,13 +384,13 @@ class FarmerPaymentService:
         if farmer_doc is None:
             raise NotFoundError("Linked farmer record not found.")
 
-        old_amt = Decimal(str(existing["amount"]))
+        old_amt = from_decimal128(existing["amount"], field_name="amount")
         if cancel_payment:
             new_amt = old_amt
             new_method = existing["payment_method"]
             new_status = "CANCELLED"
             new_scope = existing["payment_scope"]
-            new_after = existing["outstanding_after"]
+            new_after_d128 = existing["outstanding_after"]
         else:
             new_amt = validate_positive_amount(amount, "amount") if amount is not None else old_amt
             new_method = (
@@ -386,14 +398,15 @@ class FarmerPaymentService:
                 if payment_method is not None
                 else existing["payment_method"]
             )
-            current_bal = Decimal(str(self._compute_balance_for_doc(farmer_doc)["net_payable_balance"]))
-            max_allowed = round_currency(current_bal + old_amt)
+            current_bal = self._compute_balance_for_doc(farmer_doc)["net_payable_balance"]
+            max_allowed = add_money(current_bal, old_amt)
             if new_amt > max_allowed:
                 raise ValidationError(
                     f"Corrected amount ({new_amt}) exceeds available payable balance ({max_allowed}).",
                     field="amount",
                 )
-            new_after = float(round_currency(max_allowed - new_amt))
+            new_after = subtract_money(max_allowed, new_amt)
+            new_after_d128 = to_decimal128(new_after, field_name="outstanding_after")
             new_scope = "FULL" if new_after == 0 else "PARTIAL"
             new_status = "CORRECTED"
 
@@ -413,9 +426,9 @@ class FarmerPaymentService:
         updated = self._payments.update_fields(
             obj_id,
             {
-                "amount": float(new_amt),
+                "amount": to_decimal128(new_amt, field_name="amount"),
                 "payment_method": new_method,
-                "outstanding_after": new_after,
+                "outstanding_after": new_after_d128,
                 "payment_scope": new_scope,
                 "status": new_status,
                 "correction_history": history,
@@ -445,8 +458,8 @@ class FarmerPaymentService:
             metadata={
                 "payment_ref": existing["payment_ref"],
                 "reason": clean_reason,
-                "old_amount": existing["amount"],
-                "new_amount": float(new_amt),
+                "old_amount": format_money_str(old_amt),
+                "new_amount": format_money_str(new_amt),
                 "new_status": new_status,
             },
         )

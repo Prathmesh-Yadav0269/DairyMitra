@@ -83,7 +83,7 @@ def render_farmer_payments_page(
                             created = container.farmer_payment_service.record_payment(
                                 verified,
                                 farmer_id=sel_fid,
-                                amount=p_amt,
+                                amount=f"{p_amt:.2f}",
                                 payment_method=p_method,
                                 payment_datetime=p_date,
                                 external_reference=p_ext or None,
@@ -152,7 +152,7 @@ def render_farmer_payments_page(
                                         verified,
                                         sel_pid,
                                         reason=c_reason,
-                                        amount=c_amt,
+                                        amount=f"{c_amt:.2f}",
                                         cancel_payment=c_cancel,
                                     )
                                     st.success(t("save_changes", lang))

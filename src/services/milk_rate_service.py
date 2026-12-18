@@ -14,11 +14,13 @@ from src.core.validators import (
     validate_bool,
     validate_decimal_range,
     validate_milk_type,
+    validate_non_negative_money,
     validate_rate_per_liter,
     validate_utc_datetime,
 )
 from src.db.repositories.base import utc_now
 from src.db.repositories.rate_config_repo import RateConfigRepository
+from src.domain.money import add_money, from_decimal128, multiply_money, to_decimal128
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.audit_service import AuditOutcome, AuditService
@@ -27,22 +29,29 @@ _MONEY_QUANT = Decimal("0.01")
 
 
 def round_currency(value: Decimal) -> Decimal:
-    """Round monetary or rate value to 2 decimal places using ROUND_HALF_UP."""
+    """LEGACY_DR03_ROUNDING: existing 2-dp ROUND_HALF_UP helper pending DR-03 decision."""
     return value.quantize(_MONEY_QUANT, rounding=ROUND_HALF_UP)
 
 
 def to_public_rate_config(doc: dict[str, Any]) -> dict[str, Any]:
-    """Convert raw rate config document into public dict."""
+    """Convert raw rate config document into public dict with Decimal monetary fields."""
+    slabs = [
+        {
+            **slab,
+            "rate_per_liter": from_decimal128(slab["rate_per_liter"], field_name="rate_per_liter"),
+        }
+        for slab in doc.get("slabs", [])
+    ]
     return {
         "id": str(doc["_id"]),
         "config_code": doc["config_code"],
         "milk_type": doc["milk_type"],
         "strategy": doc["strategy"],
-        "base_rate": doc.get("base_rate"),
-        "fat_factor": doc.get("fat_factor"),
-        "snf_factor": doc.get("snf_factor"),
-        "min_rate": doc.get("min_rate"),
-        "slabs": list(doc.get("slabs", [])),
+        "base_rate": from_decimal128(doc["base_rate"], field_name="base_rate") if doc.get("base_rate") is not None else None,
+        "fat_factor": from_decimal128(doc["fat_factor"], field_name="fat_factor") if doc.get("fat_factor") is not None else None,
+        "snf_factor": from_decimal128(doc["snf_factor"], field_name="snf_factor") if doc.get("snf_factor") is not None else None,
+        "min_rate": from_decimal128(doc["min_rate"], field_name="min_rate") if doc.get("min_rate") is not None else None,
+        "slabs": slabs,
         "effective_from": doc.get("effective_from"),
         "is_active": bool(doc.get("is_active", False)),
         "notes": doc.get("notes") or "",
@@ -85,26 +94,20 @@ class MilkRateService:
         )
         clean_code = require_non_empty_str(config_code, "config_code", min_len=2, max_len=40).upper()
         clean_milk = validate_milk_type(milk_type)
-        clean_base = validate_decimal_range(
+        clean_base = validate_non_negative_money(
             base_rate,
             "base_rate",
-            min_value=Decimal("0.00"),
             max_value=Decimal("5000.00"),
-            allow_zero=True,
         )
-        clean_fat_factor = validate_decimal_range(
+        clean_fat_factor = validate_non_negative_money(
             fat_factor,
             "fat_factor",
-            min_value=Decimal("0.00"),
             max_value=Decimal("500.00"),
-            allow_zero=True,
         )
-        clean_snf_factor = validate_decimal_range(
+        clean_snf_factor = validate_non_negative_money(
             snf_factor,
             "snf_factor",
-            min_value=Decimal("0.00"),
             max_value=Decimal("500.00"),
-            allow_zero=True,
         )
         clean_min = validate_rate_per_liter(min_rate)
         clean_active = validate_bool(activate, "activate")
@@ -130,10 +133,10 @@ class MilkRateService:
                 "config_code": clean_code,
                 "milk_type": clean_milk,
                 "strategy": "CONFIGURED_LINEAR_FORMULA",
-                "base_rate": float(clean_base),
-                "fat_factor": float(clean_fat_factor),
-                "snf_factor": float(clean_snf_factor),
-                "min_rate": float(clean_min),
+                "base_rate": to_decimal128(clean_base, field_name="base_rate"),
+                "fat_factor": to_decimal128(clean_fat_factor, field_name="fat_factor"),
+                "snf_factor": to_decimal128(clean_snf_factor, field_name="snf_factor"),
+                "min_rate": to_decimal128(clean_min, field_name="min_rate"),
                 "slabs": [],
                 "effective_from": clean_eff,
                 "is_active": clean_active,
@@ -194,7 +197,7 @@ class MilkRateService:
         if not isinstance(slabs, list) or not slabs:
             raise ValidationError("At least one rate slab must be provided.", field="slabs")
 
-        normalized_slabs: list[dict[str, float]] = []
+        normalized_slabs: list[dict[str, Any]] = []
         for idx, slab in enumerate(slabs):
             if not isinstance(slab, dict):
                 raise ValidationError(f"Slab {idx + 1} must be an object.", field="slabs")
@@ -233,7 +236,7 @@ class MilkRateService:
                     "fat_max": float(fat_max),
                     "snf_min": float(snf_min),
                     "snf_max": float(snf_max),
-                    "rate_per_liter": float(rate),
+                    "rate_per_liter": to_decimal128(rate, field_name="rate_per_liter"),
                 }
             )
 
@@ -320,11 +323,16 @@ class MilkRateService:
 
         strategy = config.get("strategy")
         if strategy == "CONFIGURED_LINEAR_FORMULA":
-            base = Decimal(str(config["base_rate"]))
-            fat_f = Decimal(str(config["fat_factor"]))
-            snf_f = Decimal(str(config["snf_factor"]))
-            min_r = Decimal(str(config["min_rate"]))
-            computed = round_currency(base + (fat_percent * fat_f) + (snf_percent * snf_f))
+            base = from_decimal128(config["base_rate"], field_name="base_rate")
+            fat_f = from_decimal128(config["fat_factor"], field_name="fat_factor")
+            snf_f = from_decimal128(config["snf_factor"], field_name="snf_factor")
+            min_r = from_decimal128(config["min_rate"], field_name="min_rate")
+            raw_computed = add_money(
+                add_money(base, multiply_money(fat_percent, fat_f)),
+                multiply_money(snf_percent, snf_f),
+            )
+            # LEGACY_DR03_ROUNDING: existing 2-dp rounding preserved until DR-03 is resolved.
+            computed = round_currency(raw_computed)
             final_rate = max(min_r, computed)
             return round_currency(final_rate), strategy, config["config_code"]
 
@@ -335,7 +343,7 @@ class MilkRateService:
                     and Decimal(str(slab["snf_min"])) <= snf_percent <= Decimal(str(slab["snf_max"]))
                 ):
                     return (
-                        round_currency(Decimal(str(slab["rate_per_liter"]))),
+                        round_currency(from_decimal128(slab["rate_per_liter"], field_name="rate_per_liter")),
                         strategy,
                         config["config_code"],
                     )
@@ -348,5 +356,5 @@ class MilkRateService:
 
     @staticmethod
     def calculate_amount(quantity_liters: Decimal, rate_per_liter: Decimal) -> Decimal:
-        """Compute total monetary amount with exact Decimal rounding."""
-        return round_currency(quantity_liters * rate_per_liter)
+        """Compute total monetary amount (LEGACY_DR03_ROUNDING preserved pending DR-03)."""
+        return round_currency(multiply_money(quantity_liters, rate_per_liter))
