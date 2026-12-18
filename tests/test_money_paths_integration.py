@@ -215,3 +215,73 @@ def test_legacy_float_bypassed_doc_rejected_on_service_read_in_real_mongodb(real
     )
     with pytest.raises(ValidationError):
         container.finance_service.list_transactions(actor)
+
+
+@pytest.mark.integration
+def test_slab_chart_and_corrections_persist_decimal128_in_real_mongodb(real_mongo_container):
+    container, actor, db = real_mongo_container
+
+    slab_cfg = container.milk_rate_service.configure_slab_chart(
+        actor,
+        config_code="BUF-SLAB-1",
+        milk_type="BUFFALO",
+        slabs=[
+            {
+                "fat_min": "6.0",
+                "fat_max": "8.0",
+                "snf_min": "8.5",
+                "snf_max": "9.5",
+                "rate_per_liter": "65.50",
+            }
+        ],
+    )
+    assert isinstance(slab_cfg["slabs"][0]["rate_per_liter"], Decimal)
+    raw_slab_doc = db["milk_rate_configs"].find_one({"config_code": "BUF-SLAB-1"})
+    assert isinstance(raw_slab_doc["slabs"][0]["rate_per_liter"], Decimal128)
+
+    farmer = container.farmer_service.register_farmer(
+        actor,
+        farmer_code="SYN200",
+        full_name="Correction Farmer",
+        contact_number="9876500200",
+        village="Synthetic Village",
+        address="Synthetic Address",
+    )
+    coll = container.milk_collection_service.record_collection(
+        actor,
+        farmer_id=farmer["id"],
+        milk_type="BUFFALO",
+        quantity_liters="10.00",
+        fat_percent="7.0",
+        snf_percent="9.0",
+    )
+    assert coll["total_amount"] == Decimal("655.00")
+
+    corrected_coll = container.milk_collection_service.correct_collection(
+        actor,
+        coll["id"],
+        reason="Scale recalibration check",
+        quantity_liters="12.00",
+    )
+    assert corrected_coll["total_amount"] == Decimal("786.00")
+    assert corrected_coll["correction_history"][0]["total_amount"] == Decimal("655.00")
+
+    pay = container.farmer_payment_service.record_payment(
+        actor,
+        farmer_id=farmer["id"],
+        amount="500.00",
+        payment_method="CASH",
+    )
+    corrected_pay = container.farmer_payment_service.correct_or_cancel_payment(
+        actor,
+        pay["id"],
+        reason="Receipt amount typo fix",
+        amount="400.00",
+    )
+    assert corrected_pay["amount"] == Decimal("400.00")
+    assert corrected_pay["outstanding_after"] == Decimal("386.00")
+    assert corrected_pay["correction_history"][0]["amount"] == Decimal("500.00")
+
+    raw_pay = db["farmer_payments"].find_one({"payment_ref": pay["payment_ref"]})
+    assert isinstance(raw_pay["amount"], Decimal128)
+    assert isinstance(raw_pay["outstanding_after"], Decimal128)
