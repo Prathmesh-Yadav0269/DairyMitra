@@ -1,6 +1,6 @@
-# DairyMitra — GitHub Engineering Workflow (Phase 1 Planning)
+# DairyMitra — GitHub Engineering Workflow & Testing Strategy (Phase 1 Planning — Rev 2.1)
 
-- Owner and sole author: Prathmesh · Status: **PROPOSED — not approved.** No issues or PRs are created by this pack. Repository: `Prathmesh-Yadav0269/DairyMitra`.
+- Owner and sole author: Prathmesh Yadav · **Phase 1 Status: CLOSED — OWNER APPROVED (Rev 2.1, 2026-12-18).** Official record: [PHASE_1_OWNER_APPROVAL.md](PHASE_1_OWNER_APPROVAL.md). Repository: `Prathmesh-Yadav0269/DairyMitra`.
 
 ## 1. Flow
 
@@ -28,32 +28,37 @@ Author and owner is Prathmesh only. Commits use Prathmesh's identity; no `Co-aut
 PR template sections: Summary · Linked issue and requirement IDs · Type of change · Design/rule references (doc sections) · Test evidence · Migration/rollback · Security and privacy impact · Screenshots (UI) · Checklist.
 
 Required evidence (PROPOSED):
-- Test output (pytest summary) and the commands used; for DB logic, output from the real-MongoDB suite, not the fake.
+- Test output (`vitest` summary) and exact commands used; for DB logic, output from the **real-PostgreSQL** integration & concurrency suite (never in-memory fakes).
 - For bug fixes: a test that fails before and passes after.
 - For financial code: reconciliation test output and the list of rules in [BUSINESS_RULES](BUSINESS_RULES.md) touched.
-- For schema changes: migration dry-run output, rollback steps, index list, backup confirmation.
-- For UI: screenshots in each affected language and a note on keyboard use.
+- For schema/migration changes: Prisma migration SQL diff, dry-run output on a copy, rollback steps, index/trigger list, and backup confirmation (`pg_dump`).
+- For UI: Playwright screenshots in each affected language (`en`/`hi`/`mr`) and a note on keyboard navigation.
 - Statement of what was **not** tested.
 
-## 5. CI quality gates
+## 5. CI Quality Gates & Testing / Acceptance Strategy (Rev 2)
 
-Required checks (PROPOSED; configured in a later implementation PR, not now):
+Required checks (PROPOSED; configured in `R1-M1` GitHub Actions workflow):
 
-| Gate | Tool (proposed) |
-|---|---|
-| Lint and format | `ruff` check + format |
-| Types (new domain code) | `mypy` on `src/domain` |
-| Unit tests | `pytest` |
-| Integration tests on real MongoDB replica set (same major version as production) | `pytest -m integration` with MongoDB service container |
-| Concurrency tests | `pytest -m concurrency` |
-| Security | `pip-audit`, secret scan (`gitleaks`), `bandit` |
-| Dependency reproducibility | clean install from lockfile |
-| i18n | missing-key check for en/hi/mr |
-| No-float-money and no-hidden-limit checks | custom grep/AST test |
-| Browser E2E | Playwright against a test instance with seeded data |
-| Coverage | no-decrease on changed files (threshold set after R1-M1 baseline) |
+| Gate | Tool (Proposed — Fixed Stack) | Purpose |
+|---|---|---|
+| Lint and format | `eslint` + `prettier --check` | Code quality; forbids `$queryRawUnsafe` / unscoped `prisma` client |
+| Strict TypeScript | `tsc --noEmit` across `apps/web`, `apps/api`, `packages/shared` | Zero type errors end-to-end |
+| Unit & domain tests | `vitest` | `money.ts` precision, `rateEngine`, `RoundingPolicy`, RBAC matrix, Zod schemas |
+| Real-PostgreSQL integration | `vitest` (v5.1.x) against PostgreSQL 17–19 service container | Migrations, `NUMERIC` checks, composite tenant FKs, append-only triggers, `BYTEA` quotas |
+| Concurrency tests | `vitest` parallel worker pool against real PostgreSQL | 20-way concurrent payment cap, double cancel, stock decrement, `Idempotency-Key` |
+| Prisma schema drift | `prisma validate` + `prisma migrate diff` | Confirms schema and SQL migrations are synchronized |
+| Security & dependency | `npm audit --audit-level=high`, `gitleaks`, `npm ci` lockfile check | Zero high vulns, zero leaked secrets, reproducible Node.js 24/26 LTS build |
+| i18n completeness | Custom script comparing `en.json`, `hi.json`, `mr.json` | Zero missing translation keys across all 3 languages |
+| Static financial safety | Custom ESLint / AST check | Forbids Prisma `Float`, `parseFloat`/`Number()` on money fields, and silent `take:`/`limit` truncation |
+| Browser E2E | `Playwright` against built React SPA + Fastify API + PostgreSQL | Keyboard-only milk entry, double-click idempotency, language switch, file upload/download |
 
-Tools are proposals; installing them is future implementation work and requires owner approval.
+### Release Acceptance Strategy (`R1–R5`)
+
+- **R1 Acceptance:** Clean `npm ci` + PostgreSQL 17–19 CI green; `money.ts` 47+ unit tests green; cross-society read/write fails closed; append-only triggers & `BYTEA` security gates verified; daily encrypted `pg_dump` + ephemeral `pg_restore` drill passed.
+- **R2 Acceptance:** Effective-dated rate chart lookups & `rate_snapshot_json` verified; Playwright keyboard-only & double-click idempotency passes; every row in [BUSINESS_RULES §7](BUSINESS_RULES.md#7-recalculation-d7) passes on real PostgreSQL.
+- **R3 Acceptance:** 20-way concurrent stock & payment tests pass; 10,000-record synthetic fixture reconciles ledger = raw entries = bills = exports to the paisa.
+- **R4 Acceptance:** Analytics totals match ledger; `DR-18` advisory-only invariants verified.
+- **R5 Acceptance:** Zero open Critical/High defects; 14-day `pg_stat_statements` + storage telemetry benchmark replaces Phase 1 estimates; `G-C`, `G-C-HW` (existing hardware/UPS/disk/USB), and `G-D` sign-offs recorded before real data.
 
 ## 6. Review rules
 
@@ -69,11 +74,11 @@ Tools are proposals; installing them is future implementation work and requires 
 
 ## 7. Rollback and migration safeguards
 
-- Migrations: numbered, idempotent, `--dry-run` default, never run automatically at app start.
-- Backup and verified restore before any production migration; migration PR states the backup location and time.
+- Migrations: Prisma SQL migrations (`prisma/migrations/`) numbered, reviewed, never auto-run at API startup (`prisma migrate deploy` runs as an explicit release/ops step).
+- Backup (`pg_dump --format=custom` piped to `age`/`gpg` encryption + `sha256` + `pg_restore --list` integrity check) and verified restore onto an **ephemeral isolated restore-test target** before any production migration; migration PR states the backup location and time.
 - Reversible by design, or flagged "one-way" with explicit owner approval.
 - Feature flags for risky behaviour where practical.
-- Release rollback = redeploy previous tag + restore backup if data changed.
+- Release rollback = redeploy previous Git tag + `pg_restore` backup if schema/data changed.
 - Releases tagged by owner; changelog lists migrations.
 
 ## 8. Issue closure
