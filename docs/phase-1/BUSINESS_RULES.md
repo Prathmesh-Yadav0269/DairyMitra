@@ -1,6 +1,7 @@
-# DairyMitra — Business Rules (Phase 1 Planning)
+# DairyMitra — Business Rules (Phase 1 Planning — Rev 2.1)
 
-- Owner and sole author: Prathmesh · Status: **PROPOSED — not approved.**
+- Owner and sole author: Prathmesh Yadav · **Phase 1 Status: CLOSED — OWNER APPROVED (Rev 2.1, 2026-12-18).** Official record: [PHASE_1_OWNER_APPROVAL.md](PHASE_1_OWNER_APPROVAL.md). Unresolved society/legal rules (`DR-02`, `DR-03`, `DR-05`, `DR-23`, `DR-24`, `DR-25`) remain **OPEN** under `G-B` / `G-C` / `G-D`.
+- **Rev 2 Note:** All dairy cooperative business rules (`BR-ROLE`, `BR-MILK`, `BR-RATE`, `BR-FEED`, `BR-ACC`, `BR-COR`, recalculation, reporting) are **preserved intact** from Rev 1. Only persistence references to MongoDB `Decimal128` are updated to **PostgreSQL `NUMERIC(p,s)` + TypeScript `decimal.js`** (`DR-10` Rev 2 / `DR-30`). All unresolved society/legal items (`DR-02`, `DR-03`, `DR-05`, `DR-23`, `DR-24`, `DR-25`) remain **OPEN**.
 - Principle: no universal dairy pricing rule is invented. Where a society-specific rule is unknown, the rule is **configurable** and marked OPEN. Sources: P0-03 (rules), P0-02 (workflows), P0-SUM, [CLOSURE](../../research/phase-0/PHASE_0_CLOSURE.md). Labels: see [PRODUCT_REQUIREMENTS §0](PRODUCT_REQUIREMENTS.md#0-evidence-labels-used-across-the-pack).
 
 ## 1. Roles and authority (rules BR-ROLE)
@@ -17,7 +18,7 @@ Target role set (**DECIDED, DR-22**): `SECRETARY`, `OPERATOR`, `AUDITOR`, with e
 | BR-ROLE-06 | Approval authority for advances, large payments and deductions follows society bye-laws; until known, secretary only | OPEN (DR-05) |
 | BR-ROLE-07 | AUDITOR: read-only on entries, ledger, revisions and audit history; cannot create, correct, cancel or see credentials. Conservative default (**PROPOSED, not approved**): `R1-M3` implements deny-by-default `AUDITOR` with masked synthetic-data views; actual sensitive PII access stays disabled until owner explicitly approves scope | OPEN (DR-12, DR-22) |
 | BR-ROLE-08 | Every secretary correction or cancellation writes the D6 revision record (original, updated, actor, timestamp, reason) whatever the role mapping | APPROVED (D6) |
-| BR-ROLE-09 | Authorization is enforced in services, default deny, scoped by `society_id` ([architecture §4](SYSTEM_ARCHITECTURE.md#4-tenant-isolation-decided-dr-01-dr-09-not-implemented-code-has-no-society_id-p0-06-t3)) | DECIDED (DR-01, DR-09); not implemented |
+| BR-ROLE-09 | Authorization is enforced in services, default deny, scoped by `society_id` ([architecture §5](SYSTEM_ARCHITECTURE.md#5-tenant-isolation-summary-dr-01-dr-09)) | DECIDED (DR-01, DR-09); unimplemented in legacy Python |
 
 ### Legacy role mapping (EXISTING roles, static reading of `src/security/permissions.py`; none of the behaviour was run)
 
@@ -49,12 +50,12 @@ Migration of existing users (if any exist; unknown, DR-27) is a manual owner-app
 | Rule | Statement | Status |
 |---|---|---|
 | BR-MILK-01 | Entry fields: farmer, collection date, session, milk type (cow/buffalo), quantity, FAT %, SNF % (if used by rate method), operator, entered-at | EXISTING (fields) / PROPOSED (session) |
-| BR-MILK-02 | Quantity unit (litre or kg) and scale/precision | OPEN (DR-03); stored as Decimal128 with unit field |
+| BR-MILK-02 | Quantity unit (litre or kg) and scale/precision | OPEN (DR-03); stored as PostgreSQL `NUMERIC(14,3)` with unit field |
 | BR-MILK-03 | Rate is chosen by **collection date**, milk type and chart in force; later chart changes never alter saved amounts | PROPOSED; fixes DEF-08 |
 | BR-MILK-04 | Amount = domain `rate_engine(chart, inputs)`; the engine stores a `rate_snapshot` (chart id, version, inputs, rate, rounding rule, result) | PROPOSED |
 | BR-MILK-05 | Implemented formula today: linear, `base_rate`, `fat_factor`, `snf_factor`, `min_rate` (`milk_rate_service.py`; P0-03 §1.2). It is **one candidate method**, adopted only if the real society chart matches | EXISTING / OPEN (DR-03) |
 | BR-MILK-06 | Rounding points (rate, entry, day, bill), mode and scale are held in one configurable `rounding_policy` distinguishing internal, calculation, persisted, and displayed precision. Existing `ROUND_HALF_UP` 2 dp (P0-06 T6) is **not** silently assumed as the approved commercial rule | OPEN (DR-03, DR-10); mandatory gate **G-B** before R2/R3 billing/payment |
-| BR-MONEY-01 | All persisted money, rates, quantities, FAT and SNF are Decimal128; calculations use `Decimal`, never binary float ([architecture §6.1](SYSTEM_ARCHITECTURE.md#61-money-and-rounding-dr-10-decided-rounding-policy-dr-03-open)) | DECIDED (DR-10); fixes DEF-07; not implemented |
+| BR-MONEY-01 | All persisted money, rates, quantities, FAT and SNF are PostgreSQL `NUMERIC(p,s)` (`Decimal128` in legacy MongoDB PR #11); calculations use `decimal.js`, never binary float ([database design §1](POSTGRESQL_DATABASE_AND_STORAGE_DESIGN.md#1-precision-numeric-types--financial-calculation-boundaries)) | DECIDED (DR-10 Rev 2, DR-30); fixes DEF-07 |
 | BR-MONEY-02 | Forecast/analytics floats are estimates only and never feed ledger, bill or payment fields | PROPOSED |
 | BR-MILK-07 | Cow and buffalo have separate charts and validation ranges. FSSAI minima are **not hardcoded**; any acceptance limit is a society setting | PROPOSED (DR-04, DR-14; P0-03 §2, C3) |
 | BR-MILK-08 | SNF derived from CLR only if the society names its formula | OPEN (DR-24, C6) |

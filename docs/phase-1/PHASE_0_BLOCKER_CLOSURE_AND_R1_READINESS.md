@@ -1,6 +1,9 @@
 # DairyMitra — Phase 0 Blocker Reclassification & R1 Readiness Assessment
 
-- Owner and sole author: Prathmesh Yadav · Date: 2026-12-18 · Status: **DOCUMENTATION CONSISTENCY VERIFIED — R1 READY FOR EXPLICIT OWNER AUTHORIZATION.**
+> [!NOTE]
+> **Rev 2.1 Notice (CLOSED — OWNER APPROVED, 2026-12-18):** All Phase 0 blocker reclassifications (`G-B`, `G-C`, `DR-29`) and unresolved permission defaults (`DR-02`, `AUDITOR` PII) in this historical assessment remain **intact and preserved** in Phase 1 Rev 2.1 ([PHASE_1_OWNER_APPROVAL.md](PHASE_1_OWNER_APPROVAL.md)). Only legacy technical stack references (MongoDB `Decimal128`, replica set, Atlas Free, Streamlit Cloud) are superseded by `DR-30` (React + TS, Node.js + TS, Fastify, Prisma, single PostgreSQL DB, permanent ₹0 budget via already-owned local hardware and `G-C-HW` prerequisites); see [PHASE_1_REVISION_SUMMARY.md](PHASE_1_REVISION_SUMMARY.md) and [HOSTING_AND_ZERO_BUDGET_FEASIBILITY.md](HOSTING_AND_ZERO_BUDGET_FEASIBILITY.md).
+
+- Owner and sole author: Prathmesh Yadav · Date: 2026-12-18 · Status: **Historical Rev 1 record preserved; superseded stack items tracked in Rev 2.**
 - Basis: `origin/main` (`ef19a1b`), [PHASE_0_CLOSURE](../../research/phase-0/PHASE_0_CLOSURE.md), Phase 0 docs 01–09, Phase 1 pack (`docs/phase-1/`).
 - Owner authorization basis: Prathmesh Yadav explicitly authorized proceeding with conservative milestone-gate recommendations where a documented later gate can safely replace a global pre-development gate, without supplying real society documents, rate charts, bye-laws, interviews, or external evidence for this planning exercise. **DR-29 remains active** as a safeguard against silently bypassing unresolved blockers.
 - **No external validation claimed:** actual society practices, legal requirements, hosting safeguards, and commercial policies have **not** been externally validated. Readiness documentation is **not** authorization to implement.
