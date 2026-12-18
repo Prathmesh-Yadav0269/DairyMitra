@@ -9,18 +9,25 @@ from src.core.validators import (
     require_non_empty_str,
     validate_bool,
     validate_code,
+    validate_contact_number,
     validate_date_str,
+    validate_decimal_range,
     validate_object_id,
     validate_optional_idempotency_key,
     validate_payment_method,
     validate_positive_amount,
     validate_utc_datetime,
-    validate_contact_number,
 )
 from src.db.repositories.base import utc_now
 from src.db.repositories.feed_purchase_repo import FeedPurchaseRepository
 from src.db.repositories.inventory_repo import InventoryItemRepository, StockMovementRepository
 from src.db.repositories.supplier_repo import SupplierRepository
+from src.domain.money import (
+    format_money_str,
+    from_decimal128,
+    multiply_money,
+    to_decimal128,
+)
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.audit_service import AuditOutcome, AuditService
@@ -51,8 +58,8 @@ def to_public_purchase(doc: dict[str, Any]) -> dict[str, Any]:
         "item_code": doc["item_code"],
         "item_name": doc["item_name"],
         "quantity": doc["quantity"],
-        "unit_price": doc["unit_price"],
-        "total_amount": doc["total_amount"],
+        "unit_price": from_decimal128(doc["unit_price"], field_name="unit_price"),
+        "total_amount": from_decimal128(doc["total_amount"], field_name="total_amount"),
         "invoice_number": doc.get("invoice_number"),
         "payment_status": doc["payment_status"],
         "payment_method": doc["payment_method"],
@@ -213,9 +220,15 @@ class FeedPurchaseService:
         if not item_doc.get("is_active", False):
             raise ValidationError("Cannot record purchase for an inactive inventory item.", field="item_id")
 
-        clean_qty = validate_positive_amount(quantity, "quantity", max_value=Decimal("100000.00"))
+        clean_qty = validate_decimal_range(
+            quantity,
+            "quantity",
+            min_value=Decimal("0.01"),
+            max_value=Decimal("100000.00"),
+        )
         clean_price = validate_positive_amount(unit_price, "unit_price", max_value=Decimal("1000000.00"))
-        clean_total = round_currency(clean_qty * clean_price)
+        # LEGACY_DR03_ROUNDING: existing 2-dp rounding preserved pending DR-03 decision.
+        clean_total = round_currency(multiply_money(clean_qty, clean_price))
 
         clean_pay_status = require_non_empty_str(payment_status, "payment_status").upper()
         if clean_pay_status not in {"PAID", "CREDIT"}:
@@ -248,8 +261,9 @@ class FeedPurchaseService:
 
         # Compute new weighted-average unit cost
         old_stock = Decimal(str(item_doc.get("current_stock", 0)))
-        old_cost = Decimal(str(item_doc.get("unit_cost", 0)))
+        old_cost = from_decimal128(item_doc["unit_cost"], field_name="unit_cost")
         new_total_stock = old_stock + clean_qty
+        # LEGACY_DR03_ROUNDING: weighted-average division requires explicit rounding pending DR-03.
         weighted_cost = (
             round_currency(((old_stock * old_cost) + clean_total) / new_total_stock)
             if new_total_stock > 0
@@ -266,8 +280,8 @@ class FeedPurchaseService:
             "item_code": item_doc["item_code"],
             "item_name": item_doc["name"],
             "quantity": float(clean_qty),
-            "unit_price": float(clean_price),
-            "total_amount": float(clean_total),
+            "unit_price": to_decimal128(clean_price, field_name="unit_price"),
+            "total_amount": to_decimal128(clean_total, field_name="total_amount"),
             "payment_status": clean_pay_status,
             "payment_method": clean_method,
             "purchase_datetime": clean_dt,
@@ -289,7 +303,7 @@ class FeedPurchaseService:
                 item_obj_id,
                 float(clean_qty),
                 require_active=True,
-                new_unit_cost=float(weighted_cost),
+                new_unit_cost=to_decimal128(weighted_cost, field_name="unit_cost"),
             )
             if updated_item is None:
                 raise ValidationError("Inventory item is inactive or unavailable for stock-in.")
@@ -332,7 +346,7 @@ class FeedPurchaseService:
                 self._items.adjust_stock_atomic(
                     item_obj_id,
                     -float(clean_qty),
-                    new_unit_cost=float(old_cost),
+                    new_unit_cost=to_decimal128(old_cost, field_name="unit_cost"),
                 )
             self._purchases.delete_by_id(created["_id"])
             raise
@@ -351,7 +365,7 @@ class FeedPurchaseService:
                 "supplier_code": sup_doc["supplier_code"],
                 "item_code": item_doc["item_code"],
                 "quantity": float(clean_qty),
-                "total_amount": float(clean_total),
+                "total_amount": format_money_str(clean_total),
                 "payment_status": clean_pay_status,
             },
         )

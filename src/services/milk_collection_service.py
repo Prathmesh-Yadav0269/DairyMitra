@@ -20,6 +20,7 @@ from src.core.validators import (
 from src.db.repositories.base import utc_now
 from src.db.repositories.farmer_repo import FarmerRepository
 from src.db.repositories.milk_collection_repo import MilkCollectionRepository
+from src.domain.money import format_money_str, from_decimal128, to_decimal128
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.audit_service import AuditOutcome, AuditService
@@ -30,6 +31,14 @@ _ALLOWED_COLLECTION_STATUSES = {"RECORDED", "CORRECTED", "VOIDED"}
 
 def to_public_collection(doc: dict[str, Any]) -> dict[str, Any]:
     """Convert raw milk collection document into clean dictionary."""
+    history = [
+        {
+            **h,
+            "rate_per_liter": from_decimal128(h["rate_per_liter"], field_name="rate_per_liter"),
+            "total_amount": from_decimal128(h["total_amount"], field_name="total_amount"),
+        }
+        for h in doc.get("correction_history", [])
+    ]
     return {
         "id": str(doc["_id"]),
         "collection_ref": doc["collection_ref"],
@@ -43,15 +52,15 @@ def to_public_collection(doc: dict[str, Any]) -> dict[str, Any]:
         "quantity_liters": doc["quantity_liters"],
         "fat_percent": doc["fat_percent"],
         "snf_percent": doc["snf_percent"],
-        "rate_per_liter": doc["rate_per_liter"],
-        "total_amount": doc["total_amount"],
+        "rate_per_liter": from_decimal128(doc["rate_per_liter"], field_name="rate_per_liter"),
+        "total_amount": from_decimal128(doc["total_amount"], field_name="total_amount"),
         "rate_source": doc["rate_source"],
         "rate_config_code": doc.get("rate_config_code"),
         "operator_id": doc["operator_id"],
         "operator_username": doc["operator_username"],
         "status": doc["status"],
         "notes": doc.get("notes") or "",
-        "correction_history": list(doc.get("correction_history", [])),
+        "correction_history": history,
         "created_at": doc.get("created_at"),
         "updated_at": doc.get("updated_at"),
     }
@@ -149,8 +158,8 @@ class MilkCollectionService:
                 "quantity_liters": float(clean_qty),
                 "fat_percent": float(clean_fat),
                 "snf_percent": float(clean_snf),
-                "rate_per_liter": float(rate),
-                "total_amount": float(total_amount),
+                "rate_per_liter": to_decimal128(rate, field_name="rate_per_liter"),
+                "total_amount": to_decimal128(total_amount, field_name="total_amount"),
                 "rate_source": rate_source,
                 "rate_config_code": rate_config_code,
                 "operator_id": verified_actor.user_id,
@@ -173,8 +182,8 @@ class MilkCollectionService:
                 "farmer_code": farmer_doc["farmer_code"],
                 "milk_type": clean_milk,
                 "quantity_liters": float(clean_qty),
-                "rate_per_liter": float(rate),
-                "total_amount": float(total_amount),
+                "rate_per_liter": format_money_str(rate),
+                "total_amount": format_money_str(total_amount),
                 "rate_source": rate_source,
             },
         )
@@ -306,7 +315,7 @@ class MilkCollectionService:
                 manual_rate=None,
             )
         else:
-            new_rate = Decimal(str(existing["rate_per_liter"]))
+            new_rate = from_decimal128(existing["rate_per_liter"], field_name="rate_per_liter")
             new_rate_source = existing["rate_source"]
             new_rate_code = existing.get("rate_config_code")
 
@@ -338,8 +347,8 @@ class MilkCollectionService:
                 "quantity_liters": float(new_qty),
                 "fat_percent": float(new_fat),
                 "snf_percent": float(new_snf),
-                "rate_per_liter": float(new_rate),
-                "total_amount": float(new_amount),
+                "rate_per_liter": to_decimal128(new_rate, field_name="rate_per_liter"),
+                "total_amount": to_decimal128(new_amount, field_name="total_amount"),
                 "rate_source": new_rate_source,
                 "rate_config_code": new_rate_code,
                 "status": new_status,
@@ -360,8 +369,8 @@ class MilkCollectionService:
             metadata={
                 "collection_ref": existing["collection_ref"],
                 "reason": clean_reason,
-                "old_amount": existing["total_amount"],
-                "new_amount": float(new_amount),
+                "old_amount": format_money_str(from_decimal128(existing["total_amount"], field_name="total_amount")),
+                "new_amount": format_money_str(new_amount),
                 "new_status": new_status,
             },
         )

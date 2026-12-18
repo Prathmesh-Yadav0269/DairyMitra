@@ -1,5 +1,6 @@
 """Tests for Phase 2 Milk Sales Management, Independence, Corrections, and Audit."""
 
+from decimal import Decimal
 import pytest
 
 from src.core.exceptions import ValidationError
@@ -24,7 +25,7 @@ def test_record_sale_independent_of_collections_and_calculates_amount(
     assert sale["sale_ref"].startswith("MS-20261210-")
     assert sale["status"] == "RECORDED"
     # 15.50 * 64.25 = 995.875 -> 995.88
-    assert sale["total_amount"] == 995.88
+    assert sale["total_amount"] == Decimal("995.88")
 
     listed = container.milk_sale_service.list_sales(admin_actor, query_text="Shree")
     assert len(listed) == 1

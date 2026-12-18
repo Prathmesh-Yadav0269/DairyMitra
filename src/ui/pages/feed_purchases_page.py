@@ -77,7 +77,7 @@ def render_feed_purchases_page(container: AppContainer, actor: ActorContext | No
                             supplier_id=sup_id,
                             item_id=item_id,
                             quantity=qty,
-                            unit_price=unit_price,
+                            unit_price=f"{unit_price:.2f}",
                             invoice_number=invoice or None,
                             payment_status=pay_status,
                             payment_method=pay_method,

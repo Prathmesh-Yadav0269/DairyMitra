@@ -6,6 +6,7 @@ from pymongo.errors import PyMongoError
 
 from src.core.exceptions import DatabaseError
 from src.core.logging_config import get_logger
+from src.db.schemas import apply_money_schema_validators
 
 _logger = get_logger("db.indexes")
 
@@ -140,6 +141,7 @@ def ensure_phase2_indexes(db: Database) -> dict[str, list[str]]:
     """Create all Phase 2 collections and required indexes idempotently."""
     try:
         _ensure_collections_exist(db, PHASE2_COLLECTIONS)
+        apply_money_schema_validators(db, PHASE2_COLLECTIONS)
 
         farmer_indexes = [
             IndexModel(
@@ -225,6 +227,7 @@ def ensure_phase3_indexes(db: Database) -> dict[str, list[str]]:
     """Create all Phase 3 collections and required indexes idempotently."""
     try:
         _ensure_collections_exist(db, PHASE3_COLLECTIONS)
+        apply_money_schema_validators(db, PHASE3_COLLECTIONS)
 
         inventory_indexes = [
             IndexModel([("item_code", ASCENDING)], name="uq_inventory_item_code", unique=True),

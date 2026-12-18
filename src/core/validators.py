@@ -8,6 +8,7 @@ from typing import Any
 from bson import ObjectId
 
 from src.core.exceptions import ValidationError
+from src.domain.money import to_decimal
 
 _USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
 _FARMER_CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9_-]{1,31}$")
@@ -269,14 +270,33 @@ def validate_quantity_liters(quantity: Any) -> Decimal:
     )
 
 
+def validate_money_range(
+    value: Any,
+    field_name: str,
+    *,
+    min_value: Decimal,
+    max_value: Decimal,
+    allow_zero: bool = False,
+) -> Decimal:
+    """Validate monetary input via shared Decimal domain (rejects float and non-finite)."""
+    dec = to_decimal(value, field_name=field_name)
+    if not allow_zero and dec <= 0:
+        raise ValidationError(f"{field_name} must be greater than zero.", field=field_name)
+    if dec < min_value or dec > max_value:
+        raise ValidationError(
+            f"{field_name} must be between {min_value} and {max_value}.",
+            field=field_name,
+        )
+    return dec
+
+
 def validate_rate_per_liter(rate: Any) -> Decimal:
-    """Validate positive per-liter milk rate (> 0 and <= 10000)."""
-    return validate_decimal_range(
+    """Validate positive per-liter milk rate (> 0 and <= 10000) without float conversion."""
+    return validate_money_range(
         rate,
         "rate_per_liter",
         min_value=Decimal("0.01"),
         max_value=Decimal("10000.00"),
-        scale=2,
     )
 
 
@@ -358,20 +378,35 @@ def validate_non_negative_decimal(
     )
 
 
+def validate_non_negative_money(
+    value: Any,
+    field_name: str,
+    *,
+    max_value: Decimal = Decimal("100000000.00"),
+) -> Decimal:
+    """Validate non-negative monetary Decimal (>= 0) without float conversion."""
+    return validate_money_range(
+        value,
+        field_name,
+        min_value=Decimal("0.00"),
+        max_value=max_value,
+        allow_zero=True,
+    )
+
+
 def validate_positive_amount(
     value: Any,
     field_name: str = "amount",
     *,
     max_value: Decimal = Decimal("100000000.00"),
 ) -> Decimal:
-    """Validate positive monetary/quantity Decimal (> 0)."""
-    return validate_decimal_range(
+    """Validate positive monetary Decimal (> 0) without float conversion."""
+    return validate_money_range(
         value,
         field_name,
         min_value=Decimal("0.01"),
         max_value=max_value,
         allow_zero=False,
-        scale=2,
     )
 
 

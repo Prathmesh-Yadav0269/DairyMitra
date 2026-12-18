@@ -248,10 +248,10 @@ def render_milk_collection_page(
                                 verified,
                                 config_code=r_code,
                                 milk_type=r_milk,
-                                base_rate=r_base,
-                                fat_factor=r_fat,
-                                snf_factor=r_snf,
-                                min_rate=r_min,
+                                base_rate=f"{r_base:.2f}",
+                                fat_factor=f"{r_fat:.2f}",
+                                snf_factor=f"{r_snf:.2f}",
+                                min_rate=f"{r_min:.2f}",
                                 notes=r_notes or None,
                             )
                             st.success(f"Saved rate rule `{created_rule['config_code']}`")

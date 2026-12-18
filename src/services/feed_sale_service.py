@@ -8,7 +8,8 @@ from src.core.exceptions import ConflictError, NotFoundError, ValidationError
 from src.core.validators import (
     require_non_empty_str,
     validate_date_str,
-    validate_non_negative_decimal,
+    validate_decimal_range,
+    validate_non_negative_money,
     validate_object_id,
     validate_optional_idempotency_key,
     validate_payment_method,
@@ -19,6 +20,13 @@ from src.db.repositories.base import utc_now
 from src.db.repositories.farmer_repo import FarmerRepository
 from src.db.repositories.feed_sale_repo import FeedSaleRepository
 from src.db.repositories.inventory_repo import InventoryItemRepository, StockMovementRepository
+from src.domain.money import (
+    format_money_str,
+    from_decimal128,
+    multiply_money,
+    subtract_money,
+    to_decimal128,
+)
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.audit_service import AuditOutcome, AuditService
@@ -30,6 +38,16 @@ _ALLOWED_PAY_STATUSES = {"PAID", "PARTIAL", "CREDIT"}
 
 
 def to_public_feed_sale(doc: dict[str, Any]) -> dict[str, Any]:
+    history = [
+        {
+            **h,
+            "unit_price": from_decimal128(h["unit_price"], field_name="unit_price"),
+            "total_amount": from_decimal128(h["total_amount"], field_name="total_amount"),
+            "amount_paid": from_decimal128(h["amount_paid"], field_name="amount_paid"),
+            "balance_due": from_decimal128(h["balance_due"], field_name="balance_due"),
+        }
+        for h in doc.get("correction_history", [])
+    ]
     return {
         "id": str(doc["_id"]),
         "sale_ref": doc["sale_ref"],
@@ -41,10 +59,10 @@ def to_public_feed_sale(doc: dict[str, Any]) -> dict[str, Any]:
         "item_name": doc["item_name"],
         "unit": doc["unit"],
         "quantity": doc["quantity"],
-        "unit_price": doc["unit_price"],
-        "total_amount": doc["total_amount"],
-        "amount_paid": doc["amount_paid"],
-        "balance_due": doc["balance_due"],
+        "unit_price": from_decimal128(doc["unit_price"], field_name="unit_price"),
+        "total_amount": from_decimal128(doc["total_amount"], field_name="total_amount"),
+        "amount_paid": from_decimal128(doc["amount_paid"], field_name="amount_paid"),
+        "balance_due": from_decimal128(doc["balance_due"], field_name="balance_due"),
         "payment_status": doc["payment_status"],
         "payment_method": doc["payment_method"],
         "sale_datetime": doc["sale_datetime"],
@@ -52,7 +70,7 @@ def to_public_feed_sale(doc: dict[str, Any]) -> dict[str, Any]:
         "status": doc["status"],
         "recorded_by_username": doc["recorded_by_username"],
         "notes": doc.get("notes") or "",
-        "correction_history": list(doc.get("correction_history", [])),
+        "correction_history": history,
     }
 
 
@@ -112,27 +130,33 @@ class FeedSaleService:
         if not item_doc.get("is_active", False):
             raise ValidationError("Cannot sell an inactive inventory item.", field="item_id")
 
-        clean_qty = validate_positive_amount(quantity, "quantity", max_value=Decimal("100000.00"))
+        clean_qty = validate_decimal_range(
+            quantity,
+            "quantity",
+            min_value=Decimal("0.01"),
+            max_value=Decimal("100000.00"),
+        )
         clean_price = validate_positive_amount(unit_price, "unit_price", max_value=Decimal("1000000.00"))
-        clean_total = round_currency(clean_qty * clean_price)
+        # LEGACY_DR03_ROUNDING: existing 2-dp rounding preserved pending DR-03 decision.
+        clean_total = round_currency(multiply_money(clean_qty, clean_price))
 
         clean_method = validate_payment_method(payment_method, allow_credit=True)
         if clean_method == "CREDIT":
             clean_paid = Decimal("0.00")
             if amount_paid is not None and str(amount_paid).strip() != "":
-                supplied_paid = validate_non_negative_decimal(amount_paid, "amount_paid")
+                supplied_paid = validate_non_negative_money(amount_paid, "amount_paid")
                 if supplied_paid > 0:
                     raise ValidationError("CREDIT sales cannot have an immediate amount paid.", field="amount_paid")
         else:
             clean_paid = (
                 clean_total
                 if amount_paid is None or str(amount_paid).strip() == ""
-                else validate_non_negative_decimal(amount_paid, "amount_paid")
+                else validate_non_negative_money(amount_paid, "amount_paid")
             )
             if clean_paid > clean_total:
                 raise ValidationError("Amount paid cannot exceed total sale amount.", field="amount_paid")
 
-        balance_due = round_currency(clean_total - clean_paid)
+        balance_due = subtract_money(clean_total, clean_paid)
         if balance_due == 0:
             pay_status = "PAID"
         elif clean_paid > 0:
@@ -179,10 +203,10 @@ class FeedSaleService:
             "item_name": item_doc["name"],
             "unit": item_doc["unit"],
             "quantity": float(clean_qty),
-            "unit_price": float(clean_price),
-            "total_amount": float(clean_total),
-            "amount_paid": float(clean_paid),
-            "balance_due": float(balance_due),
+            "unit_price": to_decimal128(clean_price, field_name="unit_price"),
+            "total_amount": to_decimal128(clean_total, field_name="total_amount"),
+            "amount_paid": to_decimal128(clean_paid, field_name="amount_paid"),
+            "balance_due": to_decimal128(balance_due, field_name="balance_due"),
             "payment_status": pay_status,
             "payment_method": clean_method,
             "sale_datetime": clean_dt,
@@ -247,7 +271,7 @@ class FeedSaleService:
                 "farmer_code": farmer_doc["farmer_code"],
                 "item_code": item_doc["item_code"],
                 "quantity": float(clean_qty),
-                "total_amount": float(clean_total),
+                "total_amount": format_money_str(clean_total),
                 "payment_status": pay_status,
             },
         )
@@ -332,35 +356,41 @@ class FeedSaleService:
             if restored_item is None:
                 raise NotFoundError("Linked inventory item not found for stock restoration.")
             new_qty = old_qty
-            new_price = Decimal(str(existing["unit_price"]))
-            new_total = Decimal(str(existing["total_amount"]))
-            new_paid = Decimal(str(existing["amount_paid"]))
-            new_due = Decimal(str(existing["balance_due"]))
+            new_price = from_decimal128(existing["unit_price"], field_name="unit_price")
+            new_total = from_decimal128(existing["total_amount"], field_name="total_amount")
+            new_paid = from_decimal128(existing["amount_paid"], field_name="amount_paid")
+            new_due = from_decimal128(existing["balance_due"], field_name="balance_due")
             new_pay_status = existing["payment_status"]
             new_status = "CANCELLED"
             stock_delta = old_qty
         else:
             new_qty = (
-                validate_positive_amount(quantity, "quantity", max_value=Decimal("100000.00"))
+                validate_decimal_range(
+                    quantity,
+                    "quantity",
+                    min_value=Decimal("0.01"),
+                    max_value=Decimal("100000.00"),
+                )
                 if quantity is not None
                 else old_qty
             )
             new_price = (
                 validate_positive_amount(unit_price, "unit_price", max_value=Decimal("1000000.00"))
                 if unit_price is not None
-                else Decimal(str(existing["unit_price"]))
+                else from_decimal128(existing["unit_price"], field_name="unit_price")
             )
-            new_total = round_currency(new_qty * new_price)
+            # LEGACY_DR03_ROUNDING: existing 2-dp rounding preserved pending DR-03 decision.
+            new_total = round_currency(multiply_money(new_qty, new_price))
             new_paid = (
-                validate_non_negative_decimal(amount_paid, "amount_paid")
+                validate_non_negative_money(amount_paid, "amount_paid")
                 if amount_paid is not None
-                else Decimal(str(existing["amount_paid"]))
+                else from_decimal128(existing["amount_paid"], field_name="amount_paid")
             )
             if existing["payment_method"] == "CREDIT" and new_paid > 0:
                 raise ValidationError("CREDIT sale cannot record cash amount_paid directly.", field="amount_paid")
             if new_paid > new_total:
                 raise ValidationError("Amount paid cannot exceed corrected total.", field="amount_paid")
-            new_due = round_currency(new_total - new_paid)
+            new_due = subtract_money(new_total, new_paid)
             new_pay_status = "PAID" if new_due == 0 else ("PARTIAL" if new_paid > 0 else "CREDIT")
             new_status = "CORRECTED"
             stock_delta = old_qty - new_qty  # positive -> return to stock; negative -> deduct extra
@@ -400,10 +430,10 @@ class FeedSaleService:
             obj_id,
             {
                 "quantity": float(new_qty),
-                "unit_price": float(new_price),
-                "total_amount": float(new_total),
-                "amount_paid": float(new_paid),
-                "balance_due": float(new_due),
+                "unit_price": to_decimal128(new_price, field_name="unit_price"),
+                "total_amount": to_decimal128(new_total, field_name="total_amount"),
+                "amount_paid": to_decimal128(new_paid, field_name="amount_paid"),
+                "balance_due": to_decimal128(new_due, field_name="balance_due"),
                 "payment_status": new_pay_status,
                 "status": new_status,
                 "correction_history": history,

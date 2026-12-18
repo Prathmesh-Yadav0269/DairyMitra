@@ -14,10 +14,12 @@ from src.core.validators import (
     validate_inventory_category,
     validate_inventory_unit,
     validate_non_negative_decimal,
+    validate_non_negative_money,
     validate_object_id,
 )
 from src.db.repositories.base import utc_now
 from src.db.repositories.inventory_repo import InventoryItemRepository, StockMovementRepository
+from src.domain.money import from_decimal128, multiply_money, to_decimal128
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.audit_service import AuditOutcome, AuditService
@@ -30,8 +32,9 @@ def to_public_item(doc: dict[str, Any]) -> dict[str, Any]:
     """Convert raw inventory item document into public dict with valuation & low-stock flag."""
     stock_dec = round_currency(Decimal(str(doc.get("current_stock", 0))))
     min_dec = round_currency(Decimal(str(doc.get("min_stock_level", 0))))
-    cost_dec = round_currency(Decimal(str(doc.get("unit_cost", 0))))
-    stock_value = round_currency(stock_dec * cost_dec)
+    cost_dec = from_decimal128(doc["unit_cost"], field_name="unit_cost")
+    # LEGACY_DR03_ROUNDING: existing 2-dp rounding preserved pending DR-03 decision.
+    stock_value = round_currency(multiply_money(stock_dec, cost_dec))
     return {
         "id": str(doc["_id"]),
         "item_code": doc["item_code"],
@@ -41,8 +44,8 @@ def to_public_item(doc: dict[str, Any]) -> dict[str, Any]:
         "description": doc.get("description") or "",
         "current_stock": float(stock_dec),
         "min_stock_level": float(min_dec),
-        "unit_cost": float(cost_dec),
-        "stock_value": float(stock_value),
+        "unit_cost": cost_dec,
+        "stock_value": stock_value,
         "is_low_stock": bool(doc.get("is_active", False) and stock_dec <= min_dec),
         "is_active": bool(doc.get("is_active", False)),
         "created_at": doc.get("created_at"),
@@ -113,7 +116,7 @@ class InventoryService:
         )
         clean_min = validate_non_negative_decimal(min_stock_level, "min_stock_level")
         clean_stock = validate_non_negative_decimal(initial_stock, "initial_stock")
-        clean_cost = validate_non_negative_decimal(unit_cost, "unit_cost")
+        clean_cost = validate_non_negative_money(unit_cost, "unit_cost")
 
         if self._items.find_by_code(clean_code) is not None:
             raise ConflictError(f"Inventory item code '{clean_code}' already exists.")
@@ -127,7 +130,7 @@ class InventoryService:
                 "description": clean_desc,
                 "min_stock_level": float(clean_min),
                 "current_stock": float(clean_stock),
-                "unit_cost": float(clean_cost),
+                "unit_cost": to_decimal128(clean_cost, field_name="unit_cost"),
                 "is_active": True,
                 "created_by": verified_actor.user_id,
             }
@@ -246,7 +249,10 @@ class InventoryService:
                 validate_non_negative_decimal(min_stock_level, "min_stock_level")
             )
         if unit_cost is not None:
-            updates["unit_cost"] = float(validate_non_negative_decimal(unit_cost, "unit_cost"))
+            updates["unit_cost"] = to_decimal128(
+                validate_non_negative_money(unit_cost, "unit_cost"),
+                field_name="unit_cost",
+            )
         if is_active is not None:
             updates["is_active"] = validate_bool(is_active, "is_active")
 
