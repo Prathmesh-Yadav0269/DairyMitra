@@ -1,7 +1,7 @@
 # DairyMitra — Master Prompt 2 Changelog
 
 **Date:** 2026-12-25  
-**Backup Location:** `E:\dairymitra_qa\backups\pre_master2_20261225` (`149` files + Git metadata snapshots)
+**Backup Location:** External timestamped QA backup (`149` files + Git metadata snapshots)
 
 ## Baseline Reconciled
 - `85` pre-Master-2 dirty entries (`83` from Prompt 1 audit + `docs/GITHUB_READINESS_AUDIT.md`, `artifacts/github_readiness_test_results.json`).

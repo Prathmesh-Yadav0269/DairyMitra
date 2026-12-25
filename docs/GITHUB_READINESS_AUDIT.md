@@ -2,7 +2,7 @@
 
 **Audit Date:** 2026-12-25  
 **Mode:** Strictly Read-Only Audit (zero source fixes, zero `.env` changes, zero DB resets, zero Git mutations)  
-**Project Root:** `E:\dairymitra sakshi\dairymitra\`  
+**Project Root:** `<repository-root>`  
 **Approved Stack Preserved:** Python 3.11.0 · Streamlit 1.53.0 · MongoDB 8.2.3 (`pymongo 4.17.0`) · Scikit-learn 1.6.1 · SHAP 0.49.1 · Plotly 5.18.0 · Google Gemini (`google-genai 1.75.0`)  
 **Machine-Readable Results:** `artifacts/github_readiness_test_results.json`
 
@@ -12,7 +12,7 @@
 
 | Field | Verified Value | Status |
 |---|---|---|
-| Project Root | `E:\dairymitra sakshi\dairymitra\` | PASS |
+| Project Root | `<repository-root>` | PASS |
 | Active Branch | `main` | PASS |
 | `HEAD` Commit | `f8f4906df6f4d16df4e2ed68b1f65808246e1057` (`docs: add local login URL, admin username, and password rotation notes to README`) | PASS |
 | Local Branches | `main` only (no `master` branch) | PASS |
@@ -22,7 +22,7 @@
 | Target GitHub Repo | `https://github.com/Prathmesh-Yadav0269/DairyMitra` — **EXISTS**, public, `default_branch=main`, `517 KB`, `14` remote branches, `HEAD=ce986398128c90e2a67a1902f13491e612f2b38d` (unrelated history) | **FAIL (BLOCKER)** |
 | Global Git Config (`C:/Users/Admin/.gitconfig`) | `user.name=Prathmesh-Yadav0269`, `user.email=parthyadav8818@gmail.com` | WARNING |
 | Intended Author Email in Prompt | `yadavprathmesh88180269@gmmail.com` (**probable typo `gmmail.com` — verify before Prompt 2**) | WARNING |
-| Pre-Existing Backups & QA Artifacts | `E:\dairymitra_qa\backups\orig_pre_master1_20261222` (`134` files), `E:\dairymitra_qa\project\`, `phase07_workspace\`, `phase08_workspace\`, `DAIRYMITRA_FINAL_COMPREHENSIVE_QA_REPORT.docx` | PASS |
+| Pre-Existing Backups & QA Artifacts | External QA workspace backups (`134` files), Phase 07/08 isolated workspaces, `DAIRYMITRA_FINAL_COMPREHENSIVE_QA_REPORT.docx` | PASS |
 | Disk Space | `C:` `3.83 GB` free (`141.57 GB` used — **LOW**); `E:` `71.55 GB` free (`93.68 GB` used) | WARNING |
 | Host Services | Windows `MongoDB` service: **Stopped** (`StartType: Manual`); Port `8501`: **Not listening** (stopped after server restart) | WARNING |
 
@@ -123,7 +123,7 @@ All financial calculations are deterministic (`Decimal` + `round_currency`) and 
 
 ## 10. Unit Test Results (`pytest`)
 
-- **Command:** `E:\dairymitra_qa\venv\Scripts\python.exe -m pytest -o cache_dir="E:\dairymitra_qa\pytest-cache" -q`
+- **Command:** `python -m pytest -q` (isolated QA venv)
 - **Result:** **111 PASS, 1 FAIL, 0 SKIP** (`71.85s`).
 - **Failure (`TEST-01`):** `tests/test_ui_redesign_pages.py::test_home_page_system_health_states` (line `146`: `AssertionError: assert 'gemini-2.5-flash' in md1`).
   - **Root Cause:** `Settings` (`src/config/settings.py:39`) reads `.env` by default. `test_ui_redesign_pages.py:117-126` instantiates `Settings(..., gemini_api_key="", gemini_model="gemini-2.5-flash")` without passing `_env_file=None` or `gemini_primary_model=""`. Once `.env` contains `GEMINI_PRIMARY_MODEL=gemini-3.5-flash-lite`, `gemini_model_chain[0]` resolves to `gemini-3.5-flash-lite` instead of `gemini-2.5-flash`.
@@ -163,7 +163,7 @@ All financial calculations are deterministic (`Decimal` + `round_currency`) and 
 | `.gitignore` Protection | **PASS** | `.env`, `.env.*`, `.venv/`, `.venv_old/`, `models_store/`, `*.joblib`, `logs/`, `*.log` ignored (`TRACKED_ENV_FILES=0`) |
 | Dangerous Sinks (`eval`, `exec`, `subprocess`, `os.system`, `pickle`, `yaml.load`, `st.file_uploader`) | **PASS** | `0` occurrences in `src/` and `app.py` |
 | Dependency Integrity (`pip check`) | **PASS** | `No broken requirements found.` |
-| Dependency CVE / SAST (`pip-audit`, `bandit`, `safety`, `ruff`) | **BLOCKED** | Not installed in `E:\dairymitra_qa\venv` |
+| Dependency CVE / SAST (`pip-audit`, `bandit`, `safety`, `ruff`) | **BLOCKED** | Not installed in isolated QA venv at Prompt 1 audit time (subsequently executed in Issue #5) |
 | MongoDB Auth & TLS | **WARNING** | Local Windows `mongod.cfg` runs without auth/TLS (`127.0.0.1` only) |
 
 ---
@@ -188,7 +188,7 @@ All financial calculations are deterministic (`Decimal` + `round_currency`) and 
 | **GH-01** | Local `origin` points to `https://github.com/Sakshii0204/Dairymitra.git`, NOT `Prathmesh-Yadav0269/DairyMitra` | **CRITICAL** | `.git/config` | Configure `Prathmesh-Yadav0269/DairyMitra` remote cleanly; do not push to `Sakshii0204`. |
 | **GH-02** | Target repo `Prathmesh-Yadav0269/DairyMitra` already exists with `14` branches & unrelated `main` history (`ce986398`) | **CRITICAL** | Remote GitHub repo | Fetch remote & use non-destructive branch/PR or reconciled merge (zero force-push). |
 | **GH-03** | `pytest` has `1` failing test (`test_home_page_system_health_states`) due to `.env` `GEMINI_PRIMARY_MODEL` leaking into `Settings` | **HIGH** | `tests/test_ui_redesign_pages.py:117-146` | Isolate test `Settings` (`_env_file=None`) so tests pass regardless of local `.env`. |
-| **GH-04** | Hardcoded developer local Windows path `E:\dairymitra sakshi\dairymitra` in docs | **MEDIUM** | `README.md:45`, `docs/FINAL_ACCEPTANCE_REPORT.md:4` | Replace with generic repo-relative instructions before publishing. |
+| **GH-04** | Hardcoded developer local Windows path in docs | **MEDIUM** | `README.md:45`, `docs/FINAL_ACCEPTANCE_REPORT.md:4` | Replace with generic repo-relative instructions before publishing. |
 | **GH-05** | Missing `LICENSE` file in repository root | **MEDIUM** | Repo root (`LICENSE_EXISTS=False`) | Add owner-approved `LICENSE` file (preserving attribution notices). |
 | **GH-06** | Uncommitted `1.1 MB` raw source PNG (`DairyMitra Smart Dairy Logo.png`) untracked at repo root alongside `assets/branding/dairymitra-logo.png` (`647 KB`) | **LOW** | Repo root | Decide whether to keep in `assets/` or exclude duplicate raw `1.1 MB` root PNG before commit. |
 | **GH-07** | Intended Git author email `yadavprathmesh88180269@gmmail.com` appears to contain typo `gmmail.com` (global config currently has `parthyadav8818@gmail.com`) | **MEDIUM** | Prompt config vs `.gitconfig` | Confirm exact email with owner before creating commits in Prompt 2. |
@@ -203,7 +203,7 @@ All financial calculations are deterministic (`Decimal` + `round_currency`) and 
 - **Severity:** MEDIUM
 - **Reproduction:**
   1. Ensure `.env` contains `GEMINI_PRIMARY_MODEL=gemini-3.5-flash-lite`.
-  2. Run `E:\dairymitra_qa\venv\Scripts\python.exe -m pytest tests/test_ui_redesign_pages.py -k test_home_page_system_health_states`.
+  2. Run `python -m pytest tests/test_ui_redesign_pages.py -k test_home_page_system_health_states`.
   3. Observe `AssertionError: assert 'gemini-2.5-flash' in md1`.
 - **Root Cause:** `Settings` loads `.env` even when instantiated directly in unit tests; `gemini_primary_model` from `.env` precedes `gemini_model="gemini-2.5-flash"` in `gemini_model_chain`.
 - **Remediation:** Pass `_env_file=None` in `test_ui_redesign_pages.py` `Settings(...)` calls (and `conftest.py` test helpers).
@@ -227,7 +227,7 @@ All financial calculations are deterministic (`Decimal` + `round_currency`) and 
 | Live `dairymitra_db` & `dairymitra_demo_db` inspection (`127.0.0.1:27017`) | **BLOCKED** | Windows `MongoDB` service is `Stopped` (`StartType: Manual`); not started during read-only audit. |
 | `dairymitra_demo_db` `prathmesh` live lock-status check | **BLOCKED** | Same — host `MongoDB` service is `Stopped`. |
 | Running Streamlit (`http://127.0.0.1:8501`) health check | **BLOCKED** | Previous Streamlit daemon stopped on server restart; not restarted during read-only audit. |
-| `pip-audit`, `bandit`, `safety`, `ruff` security/CVE scans | **BLOCKED** | Tools not installed in `E:\dairymitra_qa\venv`. |
+| `pip-audit`, `bandit`, `safety`, `ruff` security/CVE scans | **BLOCKED** | Tools not installed in isolated QA venv during Prompt 1 audit. |
 | Live Gemini API generation re-test | **NOT TESTED** | Conserved free-tier quota; already verified `PASS` on `2026-12-22` (`gemini-3.5-flash-lite`, `7461 ms`). |
 | Physical mobile device QA | **NOT TESTED** | Emulated Chromium viewports only (`360×800`, `768×1024`). |
 

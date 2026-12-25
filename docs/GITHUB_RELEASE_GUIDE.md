@@ -1,22 +1,23 @@
 # DairyMitra — GitHub Release Guide
 
 **Target Repository:** `https://github.com/Prathmesh-Yadav0269/DairyMitra`  
-**Release Branch:** `release/v2.0-verified`  
+**Release & Current Default Branch:** `release/v2.0-verified`  
 **Preserved Upstream Reference:** `origin` (`https://github.com/Sakshii0204/Dairymitra.git`) — never pushed to.
 
+## Remote History Reconciliation Note
+- During the initial Prompt 1 audit, `Prathmesh-Yadav0269/DairyMitra` contained prior Phase 0–1 documentation commits (`14` branches).
+- Before Master Prompt 2 began, the owner emptied/recreated the target repository (`0` commits, `0` branches, `0` issues).
+- Pushing `release/v2.0-verified` initialized the repository cleanly without overwriting or force-pushing any remote history; GitHub automatically set `release/v2.0-verified` as the repository's default branch.
+- Because no `main` branch existed at push time, no PR into `main` could be opened automatically. The owner may rename `release/v2.0-verified` to `main` or create `main` and merge via GitHub UI.
+
 ## Pre-Push Verification Checklist
-- [x] Timestamped pre-change backup saved outside repo (`E:\dairymitra_qa\backups\pre_master2_20261225`).
+- [x] Timestamped pre-change backups saved outside repository.
 - [x] `.env`, `.venv/`, `.venv_old/`, `models_store/`, `*.joblib`, `logs/`, `*.log` verified ignored by `.gitignore`.
-- [x] `0` real secrets across tracked/staged files and Git history (`139` files scanned).
-- [x] `114/114` `pytest` PASS, `13/13` isolated `rs0`+standalone DB/ML/finance PASS, `15/15` Playwright E2E PASS (`0` console errors).
-- [x] Existing Sakshi Pawar attribution notices preserved verbatim.
+- [x] Zero hardcoded local Windows paths across public Markdown documentation (`README.md`, `docs/*.md`, `knowledge_base/*.md`, `data/synthetic/*.md`).
+- [x] Zero real secrets across working tree, staged changes, and Git history.
+- [x] Existing Sakshi Pawar attribution notices preserved verbatim; no invented ownership transfer.
+- [x] Duplicate `1.1 MB` raw root logo PNG excluded from Git commits (optimized RGBA assets live in `assets/branding/`).
 - [x] Zero destructive Git commands (`--force`, `reset --hard`, `clean -fd`) used.
 
-## Owner Post-Push Steps
-1. Review `release/v2.0-verified` on `https://github.com/Prathmesh-Yadav0269/DairyMitra`.
-2. Promote `release/v2.0-verified` to `main` via GitHub UI (or merge PR once `main` is initialized).
-3. Resolve open GitHub issues before production deployment:
-   - **#2**: Enable MongoDB auth + replica set (`rs0`) in Administrator PowerShell (or MongoDB Atlas).
-   - **#4**: Add explicit owner-approved `LICENSE` file.
-   - **#5**: Plan compatibility-tested upgrades for `9` `pip-audit` packages (`pillow`, `streamlit`, `pymongo`, `pyarrow`, `dnspython`, `python-dotenv`, `pytest`, `pip`, `setuptools`).
-   - **#6**: Schedule `use_container_width=True` -> `width="stretch"` migration across `55` UI call sites.
+## Pending Owner Decision — Repository LICENSE (Issue #4)
+No `LICENSE` file has been added because license selection (e.g., MIT, Apache-2.0, Proprietary / All Rights Reserved) requires explicit copyright-holder authorization. Existing attribution notices are preserved intact; Issue #4 remains OPEN until the owner commits an approved `LICENSE`.

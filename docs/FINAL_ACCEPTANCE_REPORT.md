@@ -33,7 +33,7 @@
 4. **[tests/test_master1_features.py](../tests/test_master1_features.py):** Added unit test verifying bounded exponential backoff (`[0.3, 0.6]`) and sequential failover `["m1", "m1", "m1", "m2"]`.
 5. **[docs/FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md):** This final acceptance report.
 
-*(Zero modifications to `dairymitra_db`, `.env`, original logo PNG, or pre-existing Git backup `E:\dairymitra_qa\backups\orig_pre_master1_20261222`.)*
+*(Zero modifications to `dairymitra_db`, `.env`, original logo PNG, or external pre-change backup.)*
 
 ---
 
@@ -150,16 +150,16 @@ All rules verified via unit tests (`tests/test_master1_features.py`, `16/16` PAS
 - **Git History Scan (`git log --all -p`):** `0` hits across API key, private key, and password patterns.
 - **`.gitignore`:** `.env` confirmed ignored (`.gitignore:2:.env`).
 - **RBAC Verified:** All `5` roles exact sidebar counts (`ADMIN=20`, `MANAGER=19`, `ACCOUNTANT=18`, `OPERATOR_STAFF=14`, `VIEWER=16`) + service-layer `authorize()` checks.
-- **Unavailable Tools (Honest Limitation):** `pip_audit`, `bandit`, `safety`, and `ruff` are not installed in `E:\dairymitra_qa\venv`; dependency CVE scanning and SAST were **not executed**.
+- **Unavailable Tools (Historical Prompt 2 Snapshot):** `pip_audit`, `bandit`, `safety`, and `ruff` were later installed in the isolated QA venv and executed — see `docs/SECURITY_AUDIT_REPORT.md`.
 
 ---
 
 ## 13. Full Test Commands & Exact Counts
 
-- `pip check` (`E:\dairymitra_qa\venv\Scripts\python.exe`): **`No broken requirements found.`**
-- `pytest -o cache_dir="E:\dairymitra_qa\pytest-cache" -q`: **`112 passed in 15.94s`** (exit `0`; `0` failed, `0` skipped).
-- Isolated `rs0` suite (`E:\dairymitra_qa\tmp\m2_verify_mongo.py` on `127.0.0.1:27019`): **`11/11 PASS`** (exit `0`, cleanly shut down & removed).
-- Playwright headless Chrome (`E:\dairymitra_qa\tmp\m2_playwright.py` on `127.0.0.1:8502`/`27019`): **`15/15 PASS`**, `21/21` pages `0` exceptions, `0` console errors (exit `0`, cleanly shut down & removed).
+- `pip check` (isolated QA venv): **`No broken requirements found.`**
+- `pytest -q`: **`112 passed in 15.94s`** (exit `0`; `0` failed, `0` skipped).
+- Isolated `rs0` suite (port `27019`): **`11/11 PASS`** (exit `0`, cleanly shut down & removed).
+- Playwright headless Chrome (port `8502`/`27019`): **`15/15 PASS`**, `21/21` pages `0` exceptions, `0` console errors (exit `0`, cleanly shut down & removed).
 - Live Demo Mode health check: `http://127.0.0.1:8501/_stcore/health` → `200 ok`.
 - *Note:* After the final 1-line `theme.py` `padding-top: 3.25rem` polish, Playwright desktop banner re-screenshot was not re-run (only CSS top margin increased to clear Streamlit's `Deploy` bar).
 
