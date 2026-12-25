@@ -1,0 +1,38 @@
+{
+  "timestamp": "2026-12-25T12:35:00+05:30",
+  "host_mongodb_27017": {
+    "service_status": "Stopped",
+    "start_type": "Manual",
+    "is_windows_admin": false,
+    "auth_enabled": false,
+    "replica_set_enabled": false,
+    "blocker": "Windows Administrator elevation required to edit Program Files mongod.cfg and manage Windows service (Issue #2 OPEN)."
+  },
+  "driver_hardening_verified": {
+    "test": "tests/test_database.py::test_mongo_client_hardened_options_and_reconnect",
+    "status": "PASS",
+    "connectTimeoutMS": 5000,
+    "serverSelectionTimeoutMS": 5000,
+    "socketTimeoutMS": 20000,
+    "maxPoolSize": 50,
+    "retryWrites": true,
+    "tz_aware": true
+  },
+  "isolated_auth_least_privilege": {
+    "status": "PASS",
+    "unauth_rejected": true,
+    "dairymitra_app_ping": "healthy",
+    "other_db_denied": true
+  },
+  "isolated_rs0_and_standalone": {
+    "status": "PASS",
+    "passed": 13,
+    "failed": 0,
+    "acid_rollback": "PASS",
+    "standalone_compensation_orphans": 0,
+    "decimal_50_entry_reconciliation": "PASS",
+    "concurrent_payout_write_skew": "PASS",
+    "bson_backup_restore_16_cols": "PASS",
+    "reconnect_after_close": "PASS"
+  }
+}

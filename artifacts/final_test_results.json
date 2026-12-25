@@ -1,0 +1,51 @@
+{
+  "timestamp": "2026-12-25T12:37:00+05:30",
+  "verdicts": {
+    "github_release_readiness": "READY_WITH_OPEN_ISSUES",
+    "technical_quality": "PASS",
+    "security_readiness": "PASS_WITH_OPEN_ADVISORIES",
+    "database_production_readiness": "NOT_READY",
+    "ui_and_responsive_readiness": "PASS",
+    "resume_readiness": "READY_WITH_QUALIFICATIONS"
+  },
+  "pytest": {
+    "status": "PASS",
+    "collected": 115,
+    "passed": 115,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 29.56
+  },
+  "isolated_mongodb_rs0_and_standalone": {
+    "status": "PASS",
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0,
+    "performance_ms": {
+      "50_milk_collections_ms": 556.9,
+      "farmer_balance_query_ms": 6.4,
+      "concurrent_payout_race_ms": 36.8,
+      "ml_train_forecast_ms": 513.0
+    }
+  },
+  "isolated_mongodb_auth": {
+    "status": "PASS",
+    "unauth_rejected": true,
+    "app_user_ping": "healthy",
+    "app_login_ok": true,
+    "other_db_denied": true
+  },
+  "playwright_3viewport_e2e": {
+    "status": "PASS",
+    "passed": 17,
+    "failed": 0,
+    "skipped": 0,
+    "startup_ms": 4789,
+    "viewports": ["1366x1150", "768x1024", "360x800"],
+    "languages": ["en", "hi", "mr"],
+    "pages_zero_exceptions": 21,
+    "rbac_roles_verified": 5,
+    "console_errors": 0,
+    "deprecated_use_container_width_remaining": 0
+  }
+}
