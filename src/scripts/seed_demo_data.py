@@ -18,7 +18,6 @@ from __future__ import annotations
 import argparse
 from datetime import date, timedelta
 import random
-import sys
 from typing import Any
 
 from src.config.settings import Settings, get_settings
@@ -82,7 +81,8 @@ def seed_demo_dataset(
     """Deterministically and idempotently seed 10 farmers + 100 milk collections."""
     _validate_target_db(db_name, allow_custom_demo_db=allow_custom_demo_db)
     db = container.db_manager.get_database()
-    assert db.name == db_name, f"Connected DB '{db.name}' != expected '{db_name}'"
+    if db.name != db_name:
+        raise ValueError(f"Connected DB '{db.name}' != expected '{db_name}'")
 
     actor = _make_demo_actor()
     rng = random.Random(DEMO_SEED_RNG)
@@ -232,7 +232,8 @@ def reset_demo_dataset(
     """Delete ONLY records belonging to the specified demo batch; never touch non-demo data."""
     _validate_target_db(db_name, allow_custom_demo_db=allow_custom_demo_db)
     db = container.db_manager.get_database()
-    assert db.name == db_name
+    if db.name != db_name:
+        raise ValueError(f"Connected DB '{db.name}' != expected '{db_name}'")
     filt = {"is_demo": True, "demo_batch_id": batch_id}
     return {
         "milk_collections_deleted": db["milk_collections"].delete_many(filt).deleted_count,

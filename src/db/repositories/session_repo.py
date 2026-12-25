@@ -1,6 +1,5 @@
 """Server-side session persistence repository for `sessions` collection."""
 
-from datetime import datetime
 from typing import Any
 
 from bson import ObjectId

@@ -7,7 +7,6 @@
 """
 
 from pathlib import Path
-from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image
@@ -37,7 +36,7 @@ from src.services.gemini_provider import (
     classify_gemini_error,
     sanitize_prompt_payload,
 )
-from src.services.rag_service import DairyKnowledgeService, detect_query_language
+from src.services.rag_service import detect_query_language
 from src.services.system_service import build_container
 from src.ui import branding
 from tests.conftest import FakeMongoClient

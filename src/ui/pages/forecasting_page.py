@@ -11,7 +11,7 @@ from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.forecasting_service import FORECAST_DOMAINS
 from src.services.system_service import AppContainer
-from src.ui.components import render_empty_state, render_page_header, style_plotly_figure
+from src.ui.components import render_page_header, style_plotly_figure
 from src.ui.layout import render_safe_error
 
 _SYN_BENCH_KEY = "dm_syn_forecast_result"

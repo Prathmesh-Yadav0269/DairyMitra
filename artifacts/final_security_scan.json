@@ -1,0 +1,57 @@
+{
+  "timestamp": "2026-12-25T12:33:00+05:30",
+  "status": "PASS_WITH_OPEN_ADVISORIES",
+  "pip_check": "PASS",
+  "static_secret_scan": {
+    "status": "PASS",
+    "files_scanned": 139,
+    "real_secrets": 0,
+    "synthetic_test_fixtures": 6
+  },
+  "git_history_secret_scan": {
+    "status": "PASS",
+    "hits": 0
+  },
+  "dangerous_sinks_count": 0,
+  "bandit": {
+    "status": "PASS",
+    "total": 13,
+    "high": 0,
+    "medium": 0,
+    "low": 13
+  },
+  "ruff": {
+    "status": "WARNING",
+    "total": 84,
+    "src_unused_imports": 0
+  },
+  "pip_audit": {
+    "status": "OPEN_ADVISORIES",
+    "dependencies_scanned": 103,
+    "resolved_packages": [
+      "dnspython==2.9.2",
+      "pymongo==4.18.3",
+      "python-dotenv==1.2.2",
+      "pytest==9.0.3",
+      "streamlit==1.54.0",
+      "pip",
+      "setuptools"
+    ],
+    "remaining_vulnerable_packages": [
+      {
+        "package": "pillow",
+        "installed": "12.3.0",
+        "advisories": 43,
+        "fix_version": "13.0.0",
+        "reason_deferred": "Major version bump; app reads only trusted local PNG branding assets, no user image uploads."
+      },
+      {
+        "package": "pyarrow",
+        "installed": "19.0.1",
+        "advisories": 2,
+        "fix_version": "23.0.1",
+        "reason_deferred": "Blocked by requirements.txt constraint pyarrow>=14.0.0,<20.0.0; major bump requires full pandas/Streamlit Arrow validation."
+      }
+    ]
+  }
+}
