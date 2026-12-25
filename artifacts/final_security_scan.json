@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-25T12:33:00+05:30",
-  "status": "PASS_WITH_OPEN_ADVISORIES",
+  "timestamp": "2026-12-25T12:52:00+05:30",
+  "status": "PASS_WITH_UPSTREAM_BLOCKED_ADVISORY",
   "pip_check": "PASS",
   "static_secret_scan": {
     "status": "PASS",
@@ -26,7 +26,7 @@
     "src_unused_imports": 0
   },
   "pip_audit": {
-    "status": "OPEN_ADVISORIES",
+    "status": "UPSTREAM_BLOCKED_1_PKG",
     "dependencies_scanned": 103,
     "resolved_packages": [
       "dnspython==2.9.2",
@@ -34,6 +34,7 @@
       "python-dotenv==1.2.2",
       "pytest==9.0.3",
       "streamlit==1.54.0",
+      "pyarrow==23.0.1",
       "pip",
       "setuptools"
     ],
@@ -43,14 +44,8 @@
         "installed": "12.3.0",
         "advisories": 43,
         "fix_version": "13.0.0",
-        "reason_deferred": "Major version bump; app reads only trusted local PNG branding assets, no user image uploads."
-      },
-      {
-        "package": "pyarrow",
-        "installed": "19.0.1",
-        "advisories": 2,
-        "fix_version": "23.0.1",
-        "reason_deferred": "Blocked by requirements.txt constraint pyarrow>=14.0.0,<20.0.0; major bump requires full pandas/Streamlit Arrow validation."
+        "upstream_blocker": "streamlit==1.54.0 enforces hard requirement pillow<13,>=7.1.0 (verified ResolutionImpossible).",
+        "exploitability_mitigation": "App reads only trusted local PNG branding assets (assets/branding/); 0 st.file_uploader endpoints."
       }
     ]
   }
