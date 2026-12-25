@@ -1,0 +1,33 @@
+# Reproducible Hardened Self-Managed MongoDB (Single-Node Replica Set rs0 + Authentication)
+# Usage:
+#   1. Set MONGO_ROOT_USER, MONGO_ROOT_PASS, MONGO_APP_USER, MONGO_APP_PASS in local .env (NEVER commit).
+#   2. Start: docker compose -f docker-compose.mongodb.yml up -d
+#   3. Verify health: docker compose -f docker-compose.mongodb.yml ps
+# Note: Local Docker setup is for reproducible local/staging hardening; hosted production
+# should additionally enforce TLS certificates and network firewall/VPC isolation (or MongoDB Atlas).
+
+services:
+  mongodb:
+    image: mongo:8.2
+    container_name: dairymitra-mongo-rs0
+    restart: unless-stopped
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--auth", "--keyFile", "/etc/mongo-keyfile/rs.key"]
+    ports:
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?Set MONGO_ROOT_USER in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASS:?Set MONGO_ROOT_PASS in .env}
+      MONGO_APP_USER: ${MONGO_APP_USER:-dairymitra_app}
+      MONGO_APP_PASS: ${MONGO_APP_PASS:?Set MONGO_APP_PASS in .env}
+    volumes:
+      - dairymitra_mongo_data:/data/db
+      - ./scripts/mongo-init-rs.sh:/docker-entrypoint-initdb.d/01-init-rs.sh:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  dairymitra_mongo_data:

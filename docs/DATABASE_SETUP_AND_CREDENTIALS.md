@@ -72,4 +72,8 @@ MONGODB_DB_NAME=dairymitra_db
 DEMO_MODE=false
 DEMO_DB_NAME=dairymitra_demo_db
 ```
+## 4. Reproducible Docker Compose Alternative (`docker-compose.mongodb.yml`)
+For local/staging deployments where Docker Desktop is running, use the provided `docker-compose.mongodb.yml` and `scripts/mongo-init-rs.sh` (single-node `rs0` + `--auth` + persistent volume + healthcheck, reading `MONGO_ROOT_USER`, `MONGO_ROOT_PASS`, `MONGO_APP_USER`, `MONGO_APP_PASS` solely from local ignored `.env`).
+*(Note: Docker CLI `29.10.1` is installed on this host, but the Docker Desktop Linux engine daemon was not running during execution, and `IS_WINDOWS_ADMIN=False` prevented modifying host `mongod.cfg`; therefore Issue #2 remains honestly OPEN until the owner starts Docker Desktop, runs the Administrator PowerShell steps above, or connects an authorized MongoDB Atlas cluster.)*
+
 For hosted production, use **MongoDB Atlas** (TLS + SCRAM auth + 3-node replica set + automated point-in-time backups).
