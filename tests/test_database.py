@@ -160,3 +160,41 @@ def test_multiple_users_without_email_allowed_by_partial_index(fake_db: FakeData
         }
     )
     assert u1["_id"] != u2["_id"]
+
+
+def test_mongo_client_hardened_options_and_reconnect(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, object] = {}
+
+    class _DummyClient:
+        def __init__(self, uri: str, **kwargs: object) -> None:
+            captured["uri"] = uri
+            captured.update(kwargs)
+            self.closed = False
+
+        def close(self) -> None:
+            self.closed = True
+
+    monkeypatch.setattr("src.db.connection.MongoClient", _DummyClient)
+    s = Settings(
+        _env_file=None,
+        app_env="test",
+        app_secret_key="test-secret-key-at-least-32-characters-long",
+        mongodb_uri="mongodb://localhost:27017",
+        mongodb_db_name="dairymitra_test_db",
+        mongodb_connect_timeout_ms=4500,
+        mongodb_server_selection_timeout_ms=4500,
+        mongodb_socket_timeout_ms=15000,
+        mongodb_max_pool_size=40,
+    )
+    mgr = MongoDatabaseManager(s)
+    c1 = mgr.get_client()
+    assert captured["connectTimeoutMS"] == 4500
+    assert captured["serverSelectionTimeoutMS"] == 4500
+    assert captured["socketTimeoutMS"] == 15000
+    assert captured["maxPoolSize"] == 40
+    assert captured["retryWrites"] is True
+    assert captured["tz_aware"] is True
+    mgr.close()
+    assert c1.closed is True
+    c2 = mgr.get_client()
+    assert c2 is not c1

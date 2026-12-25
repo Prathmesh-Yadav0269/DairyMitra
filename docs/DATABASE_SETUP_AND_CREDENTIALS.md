@@ -17,7 +17,8 @@
 - **Authentication:** **Disabled** (`#security:` commented out). **No database username or password is currently configured.**
 - **Replica Set:** **Disabled / Standalone** (`#replication:` commented out).
 - **Elevation Blocker:** Master Prompt 2 ran in a non-Administrator shell (`IS_WINDOWS_ADMIN=False`), so modifying `C:\Program Files\MongoDB\Server\8.2\bin\mongod.cfg` or restarting the Windows `MongoDB` service was **blocked by OS permissions** (zero silent bypasses or unsafe workarounds attempted).
-- **Application Driver Hardening Applied (`src/db/connection.py`):** Explicit `connectTimeoutMS=5000`, `serverSelectionTimeoutMS=5000`, `socketTimeoutMS=20000`, `maxPoolSize=50`, `retryWrites=True`, `tz_aware=True`.
+- **Application Driver Hardening Applied (`src/db/connection.py`):** Explicit `connectTimeoutMS=5000`, `serverSelectionTimeoutMS=5000`, `socketTimeoutMS=20000`, `maxPoolSize=50`, `retryWrites=True`, `tz_aware=True` (verified in `tests/test_database.py::test_mongo_client_hardened_options_and_reconnect`, `10/10 PASS`).
+- **Isolated `--auth` Least-Privilege Verification (`127.0.0.1:27019`, disposable):** Verified `UNAUTH_REJECTED=True`, `dairymitra_app` (`readWrite` scoped to single DB) `ping=healthy`, index creation + app login `PASS`, and cross-DB write `OTHER_DB_DENIED=True`.
 
 ---
 
