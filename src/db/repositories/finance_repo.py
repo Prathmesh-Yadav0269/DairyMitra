@@ -15,7 +15,7 @@ class FinancialTransactionRepository(BaseRepository):
 
     collection_name = FINANCIAL_TRANSACTIONS_COLLECTION
 
-    def create(self, doc: dict[str, Any]) -> dict[str, Any]:
+    def create(self, doc: dict[str, Any], *, session: Any = None) -> dict[str, Any]:
         now = utc_now()
         payload = dict(doc)
         payload.setdefault("created_at", now)
@@ -26,23 +26,55 @@ class FinancialTransactionRepository(BaseRepository):
             "finance_tx_create",
             conflict_message="Duplicate financial transaction reference or idempotency key detected.",
         ):
-            result = self.collection.insert_one(payload)
+            result = self.collection.insert_one(payload, session=session)
             payload["_id"] = result.inserted_id
             return payload
 
-    def find_by_id(self, tx_id: ObjectId) -> dict[str, Any] | None:
+    def find_by_id(self, tx_id: ObjectId, *, session: Any = None) -> dict[str, Any] | None:
         with safe_db_operation("finance_tx_find_by_id"):
-            return self.collection.find_one({"_id": tx_id})
+            return self.collection.find_one({"_id": tx_id}, session=session)
 
-    def find_by_idempotency_key(self, idempotency_key: str) -> dict[str, Any] | None:
+    def find_by_idempotency_key(self, idempotency_key: str, *, session: Any = None) -> dict[str, Any] | None:
         with safe_db_operation("finance_tx_find_idempotency"):
-            return self.collection.find_one({"idempotency_key": idempotency_key})
+            return self.collection.find_one({"idempotency_key": idempotency_key}, session=session)
 
-    def find_by_source(self, source_module: str, source_id: str) -> dict[str, Any] | None:
+    def find_by_source(self, source_module: str, source_id: str, *, session: Any = None) -> dict[str, Any] | None:
         with safe_db_operation("finance_tx_find_source"):
             return self.collection.find_one(
-                {"source_module": source_module, "source_id": source_id}
+                {"source_module": source_module, "source_id": source_id},
+                session=session,
             )
+
+    def aggregate_grouped(self, *, start_date: str | None = None, end_date: str | None = None) -> dict[str, Any]:
+        """Exact ledger aggregation by type/account/category/date without limit truncation."""
+        base: dict[str, Any] = {}
+        if start_date or end_date:
+            dt_filter: dict[str, Any] = {}
+            if start_date:
+                dt_filter["$gte"] = start_date
+            if end_date:
+                dt_filter["$lte"] = end_date
+            base["transaction_date"] = dt_filter
+        active_match = {**base, "status": {"$ne": "CANCELLED"}}
+        pipeline = [
+            {"$match": active_match},
+            {
+                "$group": {
+                    "_id": {
+                        "tx_type": "$tx_type",
+                        "category": "$category",
+                        "account_type": "$account_type",
+                        "transaction_date": "$transaction_date",
+                    },
+                    "count": {"$sum": 1},
+                    "total_amount": {"$sum": "$amount"},
+                }
+            },
+        ]
+        with safe_db_operation("finance_tx_aggregate"):
+            rows = list(self.collection.aggregate(pipeline))
+            cancelled_count = int(self.collection.count_documents({**base, "status": "CANCELLED"}))
+            return {"rows": rows, "cancelled_count": cancelled_count}
 
     def search(
         self,
@@ -88,6 +120,27 @@ class FinancialTransactionRepository(BaseRepository):
                 .limit(limit)
             )
             return list(cursor)
+
+    def list_all_for_forecasting(self, *, batch_size: int = 5000) -> list[dict[str, Any]]:
+        """Fetch all financial transactions via pagination without silent truncation."""
+        query: dict[str, Any] = {}
+        results: list[dict[str, Any]] = []
+        skip = 0
+        with safe_db_operation("finance_tx_list_all"):
+            while True:
+                batch = list(
+                    self.collection.find(query)
+                    .sort("transaction_date", 1)
+                    .skip(skip)
+                    .limit(batch_size)
+                )
+                if not batch:
+                    break
+                results.extend(batch)
+                if len(batch) < batch_size:
+                    break
+                skip += batch_size
+        return results
 
     def update_fields(self, tx_id: ObjectId, updates: dict[str, Any]) -> dict[str, Any] | None:
         payload = dict(updates)

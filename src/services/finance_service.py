@@ -115,9 +115,11 @@ class FinanceService:
         source_id: str,
         transaction_datetime: Any = None,
         external_reference: str | None = None,
+        session: Any = None,
+        emit_audit: bool = True,
     ) -> dict[str, Any]:
         """Record an automated ledger posting linked to an operational transaction."""
-        existing = self._finance.find_by_source(source_module, source_id)
+        existing = self._finance.find_by_source(source_module, source_id, session=session)
         if existing is not None:
             raise ConflictError("Financial entry for this source transaction already exists.")
 
@@ -133,6 +135,28 @@ class FinanceService:
             idempotency_key=None,
             source_module=source_module,
             source_id=source_id,
+            session=session,
+            emit_audit=emit_audit,
+        )
+
+    def log_entry_audit(self, actor: ActorContext, public: dict[str, Any]) -> None:
+        """Emit audit log for a previously deferred transactional ledger posting."""
+        self._audit.safe_log_event(
+            actor_id=actor.user_id,
+            actor_username=actor.username,
+            actor_role=actor.role.value,
+            action="record_financial_transaction",
+            module="finance",
+            resource_id=public["id"],
+            outcome=AuditOutcome.SUCCESS,
+            metadata={
+                "transaction_ref": public["transaction_ref"],
+                "tx_type": public["tx_type"],
+                "category": public["category"],
+                "account_type": public["account_type"],
+                "amount": float(public["amount"]),
+                "source_module": public["source_module"],
+            },
         )
 
     def _create_entry(
@@ -149,6 +173,8 @@ class FinanceService:
         idempotency_key: str | None,
         source_module: str,
         source_id: str | None,
+        session: Any = None,
+        emit_audit: bool = True,
     ) -> dict[str, Any]:
         clean_type = validate_finance_tx_type(tx_type)
         clean_cat = validate_finance_category(clean_type, category)
@@ -167,7 +193,7 @@ class FinanceService:
             else None
         )
         clean_idem = validate_optional_idempotency_key(idempotency_key)
-        if clean_idem and self._finance.find_by_idempotency_key(clean_idem) is not None:
+        if clean_idem and self._finance.find_by_idempotency_key(clean_idem, session=session) is not None:
             raise ConflictError("Duplicate financial transaction submission rejected.")
 
         tx_ref = f"FIN-{clean_date.replace('-', '')}-{secrets.token_hex(3).upper()}"
@@ -191,25 +217,10 @@ class FinanceService:
         if clean_idem is not None:
             payload["idempotency_key"] = clean_idem
 
-        created = self._finance.create(payload)
+        created = self._finance.create(payload, session=session)
         public = to_public_finance_tx(created)
-        self._audit.safe_log_event(
-            actor_id=actor.user_id,
-            actor_username=actor.username,
-            actor_role=actor.role.value,
-            action="record_financial_transaction",
-            module="finance",
-            resource_id=public["id"],
-            outcome=AuditOutcome.SUCCESS,
-            metadata={
-                "transaction_ref": tx_ref,
-                "tx_type": clean_type,
-                "category": clean_cat,
-                "account_type": clean_acct,
-                "amount": float(clean_amt),
-                "source_module": source_module,
-            },
-        )
+        if emit_audit:
+            self.log_entry_audit(actor, public)
         return public
 
     def list_transactions(
@@ -423,8 +434,7 @@ class FinanceService:
         if clean_start and clean_end and clean_start > clean_end:
             raise ValidationError("Start date cannot be after end date.", field="start_date")
 
-        raw_tx = self._finance.search(start_date=clean_start, end_date=clean_end, limit=5000)
-        active = [tx for tx in raw_tx if tx.get("status") != "CANCELLED"]
+        agg = self._finance.aggregate_grouped(start_date=clean_start, end_date=clean_end)
 
         total_income = Decimal("0.00")
         total_expense = Decimal("0.00")
@@ -432,18 +442,21 @@ class FinanceService:
         cash_out = Decimal("0.00")
         bank_in = Decimal("0.00")
         bank_out = Decimal("0.00")
+        active_count = 0
 
         by_category: dict[tuple[str, str], Decimal] = defaultdict(lambda: Decimal("0.00"))
         by_date: dict[str, dict[str, Decimal]] = defaultdict(
             lambda: {"income": Decimal("0.00"), "expense": Decimal("0.00")}
         )
 
-        for tx in active:
-            amt = Decimal(str(tx["amount"]))
-            t_type = tx["tx_type"]
-            acct = tx["account_type"]
-            dt = tx["transaction_date"]
-            cat = tx["category"]
+        for row in agg["rows"]:
+            key = row["_id"]
+            amt = Decimal(str(row["total_amount"]))
+            t_type = key["tx_type"]
+            acct = key["account_type"]
+            dt = key["transaction_date"]
+            cat = key["category"]
+            active_count += int(row["count"])
 
             by_category[(t_type, cat)] += amt
             if t_type == "INCOME":
@@ -471,8 +484,8 @@ class FinanceService:
             "net_balance": float(net_bal),
             "cash_balance": float(cash_bal),
             "bank_balance": float(bank_bal),
-            "active_count": len(active),
-            "cancelled_count": len(raw_tx) - len(active),
+            "active_count": active_count,
+            "cancelled_count": int(agg["cancelled_count"]),
             "by_category": [
                 {"tx_type": k[0], "category": k[1], "total_amount": float(round_currency(v))}
                 for k, v in sorted(by_category.items())

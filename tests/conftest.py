@@ -27,6 +27,7 @@ class FakeMongoClient:
 def test_settings(tmp_path) -> Settings:
     """Isolated test settings with fast bcrypt rounds for unit tests."""
     return Settings(
+        _env_file=None,
         app_env="test",
         app_name="DairyMitra-Test",
         app_secret_key="test-secret-key-at-least-32-characters-long",

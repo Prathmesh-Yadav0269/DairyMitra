@@ -38,16 +38,14 @@ class FarmerRepository(BaseRepository):
         with safe_db_operation("farmer_find_by_code"):
             return self.collection.find_one({"farmer_code": farmer_code.upper()})
 
-    def search(
+    def _build_query(
         self,
         *,
         query_text: str | None = None,
         village: str | None = None,
         is_active: bool | None = None,
         milk_type: str | None = None,
-        limit: int = 100,
-        skip: int = 0,
-    ) -> list[dict[str, Any]]:
+    ) -> dict[str, Any]:
         query: dict[str, Any] = {}
         if is_active is not None:
             query["is_active"] = is_active
@@ -63,7 +61,67 @@ class FarmerRepository(BaseRepository):
                 {"village": {"$regex": escaped, "$options": "i"}},
                 {"contact_number": {"$regex": escaped, "$options": "i"}},
             ]
+        return query
 
+    def count(
+        self,
+        *,
+        query_text: str | None = None,
+        village: str | None = None,
+        is_active: bool | None = None,
+        milk_type: str | None = None,
+    ) -> int:
+        query = self._build_query(
+            query_text=query_text,
+            village=village,
+            is_active=is_active,
+            milk_type=milk_type,
+        )
+        with safe_db_operation("farmer_count"):
+            return int(self.collection.count_documents(query))
+
+    def iter_batched(
+        self,
+        *,
+        is_active: bool | None = None,
+        batch_size: int = 500,
+    ):
+        """Yield farmers in deterministic bounded batches without truncating total set."""
+        query: dict[str, Any] = {}
+        if is_active is not None:
+            query["is_active"] = is_active
+        skip = 0
+        while True:
+            with safe_db_operation("farmer_iter_batched"):
+                batch = list(
+                    self.collection.find(query)
+                    .sort("farmer_code", ASCENDING)
+                    .skip(skip)
+                    .limit(batch_size)
+                )
+            if not batch:
+                break
+            yield batch
+            if len(batch) < batch_size:
+                break
+            skip += batch_size
+
+    def search(
+        self,
+        *,
+        query_text: str | None = None,
+        village: str | None = None,
+        is_active: bool | None = None,
+        milk_type: str | None = None,
+        limit: int = 100,
+        skip: int = 0,
+    ) -> list[dict[str, Any]]:
+        query = self._build_query(
+            query_text=query_text,
+            village=village,
+            is_active=is_active,
+            milk_type=milk_type,
+        )
         with safe_db_operation("farmer_search"):
             cursor = (
                 self.collection.find(query)
@@ -84,4 +142,13 @@ class FarmerRepository(BaseRepository):
                 {"_id": farmer_id},
                 {"$set": payload},
                 return_document=ReturnDocument.AFTER,
+            )
+
+    def touch_balance_lock(self, farmer_id: ObjectId, *, session: Any = None) -> None:
+        """Serialize concurrent balance-mutating transactions for one farmer (prevents write skew)."""
+        with safe_db_operation("farmer_balance_lock"):
+            self.collection.find_one_and_update(
+                {"_id": farmer_id},
+                {"$inc": {"balance_lock_version": 1}},
+                session=session,
             )

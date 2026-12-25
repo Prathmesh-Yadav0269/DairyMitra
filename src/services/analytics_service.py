@@ -99,19 +99,11 @@ class AnalyticsService:
             start_date, end_date, granularity, milk_type
         )
 
-        # 1. Farmers
-        all_farmers = self._farmers.search(limit=5000)
-        active_farmers = sum(1 for f in all_farmers if f.get("is_active", False))
+        # 1. Farmers (exact DB counts, no 5,000 cap)
+        total_farmers_count = self._farmers.count()
+        active_farmers = self._farmers.count(is_active=True)
 
-        # 2. Milk Collections
-        raw_coll = self._collections.search(
-            milk_type=clean_milk,
-            start_date=clean_start,
-            end_date=clean_end,
-            limit=10000,
-        )
-        collections = [c for c in raw_coll if c.get("status") != "VOIDED"]
-
+        # 2. Milk Collections (exact DB aggregations, no 10,000 cap)
         coll_by_period: dict[str, dict[str, Decimal | int]] = defaultdict(
             lambda: {
                 "entries": 0,
@@ -154,29 +146,46 @@ class AnalyticsService:
         total_w_fat = Decimal("0.00")
         total_w_snf = Decimal("0.00")
 
-        for c in collections:
-            qty = Decimal(str(c["quantity_liters"]))
-            amt = Decimal(str(c["total_amount"]))
-            fat = Decimal(str(c["fat_percent"]))
-            snf = Decimal(str(c["snf_percent"]))
-            bucket = _bucket_date(c["collection_date"], clean_gran)
+        coll_cube = self._collections.aggregate_grouped(
+            group_id={
+                "collection_date": "$collection_date",
+                "shift": "$shift",
+                "milk_type": "$milk_type",
+                "farmer_id": "$farmer_id",
+                "farmer_code": "$farmer_code",
+                "farmer_name": "$farmer_name",
+            },
+            milk_type=clean_milk,
+            start_date=clean_start,
+            end_date=clean_end,
+        )
+        collections_count = 0
+        for r in coll_cube["rows"]:
+            gid = r["_id"]
+            cnt = int(r["entries"])
+            qty = Decimal(str(r["total_liters"]))
+            amt = Decimal(str(r["total_amount"]))
+            wfat = Decimal(str(r["w_fat"]))
+            wsnf = Decimal(str(r["w_snf"]))
+            bucket = _bucket_date(gid["collection_date"], clean_gran)
 
+            collections_count += cnt
             total_coll_liters += qty
             total_coll_amount += amt
-            total_w_fat += qty * fat
-            total_w_snf += qty * snf
+            total_w_fat += wfat
+            total_w_snf += wsnf
 
             for grp in (
                 coll_by_period[bucket],
-                coll_by_shift[c["shift"]],
-                coll_by_type[c["milk_type"]],
-                coll_by_farmer[(str(c["farmer_id"]), c["farmer_code"], c["farmer_name"])],
+                coll_by_shift[gid["shift"]],
+                coll_by_type[gid["milk_type"]],
+                coll_by_farmer[(str(gid["farmer_id"]), gid["farmer_code"], gid["farmer_name"])],
             ):
-                grp["entries"] = int(grp["entries"]) + 1
+                grp["entries"] = int(grp["entries"]) + cnt
                 grp["liters"] = Decimal(grp["liters"]) + qty
                 grp["amount"] = Decimal(grp["amount"]) + amt
-                grp["w_fat"] = Decimal(grp["w_fat"]) + (qty * fat)
-                grp["w_snf"] = Decimal(grp["w_snf"]) + (qty * snf)
+                grp["w_fat"] = Decimal(grp["w_fat"]) + wfat
+                grp["w_snf"] = Decimal(grp["w_snf"]) + wsnf
 
         def _finalize_coll(grp: dict[str, Any]) -> dict[str, Any]:
             liters = Decimal(grp["liters"])
@@ -217,26 +226,28 @@ class AnalyticsService:
                 }
             )
 
-        # 3. Milk Sales Trends
-        raw_msales = self._milk_sales.search(
+        # 3. Milk Sales Trends (exact DB aggregation)
+        msale_agg = self._milk_sales.aggregate_grouped(
+            group_id="$sale_date",
             milk_type=clean_milk,
             start_date=clean_start,
             end_date=clean_end,
-            limit=10000,
         )
-        milk_sales = [s for s in raw_msales if s.get("status") != "CANCELLED"]
         msales_by_period: dict[str, dict[str, Decimal | int]] = defaultdict(
             lambda: {"entries": 0, "liters": Decimal("0.00"), "amount": Decimal("0.00")}
         )
         total_msale_liters = Decimal("0.00")
         total_msale_amount = Decimal("0.00")
-        for s in milk_sales:
-            qty = Decimal(str(s["quantity_liters"]))
-            amt = Decimal(str(s["total_amount"]))
+        msale_entries_count = 0
+        for r in msale_agg["rows"]:
+            cnt = int(r["entries"])
+            qty = Decimal(str(r["total_liters"]))
+            amt = Decimal(str(r["total_amount"]))
+            msale_entries_count += cnt
             total_msale_liters += qty
             total_msale_amount += amt
-            b = _bucket_date(s["sale_date"], clean_gran)
-            msales_by_period[b]["entries"] = int(msales_by_period[b]["entries"]) + 1
+            b = _bucket_date(r["_id"], clean_gran)
+            msales_by_period[b]["entries"] = int(msales_by_period[b]["entries"]) + cnt
             msales_by_period[b]["liters"] = Decimal(msales_by_period[b]["liters"]) + qty
             msales_by_period[b]["amount"] = Decimal(msales_by_period[b]["amount"]) + amt
 
@@ -250,35 +261,36 @@ class AnalyticsService:
             for p, g in sorted(msales_by_period.items())
         ]
 
-        # 4. Inventory, Movements, Feed Purchases & Feed Sales
-        inv_docs = self._inventory.search(limit=2000)
-        inv_items = [to_public_item(d) for d in inv_docs]
+        # 4. Inventory, Movements, Feed Purchases & Feed Sales (exact DB aggregations)
+        inv_summary = self._inventory.aggregate_summary()
+        inv_items = [to_public_item(d) for batch in self._inventory.iter_batched(batch_size=500) for d in batch]
         low_stock_items = [i for i in inv_items if i["is_low_stock"]]
-        total_inv_val = sum((Decimal(str(i["stock_value"])) for i in inv_items if i["is_active"]), Decimal("0.00"))
+        total_inv_val = Decimal(str(inv_summary["total_valuation"]))
 
-        movements = self._movements.list_movements(start_date=clean_start, end_date=clean_end, limit=5000)
+        mv_agg = self._movements.aggregate_by_date(
+            movement_type="FEED_SALE_OUT",
+            start_date=clean_start,
+            end_date=clean_end,
+        )
         feed_consumption_by_period: dict[str, Decimal] = defaultdict(lambda: Decimal("0.00"))
-        for mv in movements:
-            if mv.get("movement_type") == "FEED_SALE_OUT":
-                b = _bucket_date(mv["movement_date"], clean_gran)
-                feed_consumption_by_period[b] += abs(Decimal(str(mv["quantity_delta"])))
+        for r in mv_agg:
+            feed_consumption_by_period[_bucket_date(r["_id"], clean_gran)] += Decimal(str(r["qty_abs"]))
 
-        purchases = self._purchases.search(start_date=clean_start, end_date=clean_end, limit=5000)
+        pur_agg = self._purchases.aggregate_by_date(start_date=clean_start, end_date=clean_end)
         pur_by_period: dict[str, Decimal] = defaultdict(lambda: Decimal("0.00"))
         total_purchase_amt = Decimal("0.00")
-        for p in purchases:
-            amt = Decimal(str(p["total_amount"]))
+        for r in pur_agg:
+            amt = Decimal(str(r["total_amount"]))
             total_purchase_amt += amt
-            pur_by_period[_bucket_date(p["purchase_date"], clean_gran)] += amt
+            pur_by_period[_bucket_date(r["_id"], clean_gran)] += amt
 
-        raw_fsales = self._feed_sales.search(start_date=clean_start, end_date=clean_end, limit=5000)
-        feed_sales = [fs for fs in raw_fsales if fs.get("status") != "CANCELLED"]
+        fs_agg = self._feed_sales.aggregate_by_date(start_date=clean_start, end_date=clean_end)
         fsale_by_period: dict[str, Decimal] = defaultdict(lambda: Decimal("0.00"))
         total_fsale_amt = Decimal("0.00")
-        for fs in feed_sales:
-            amt = Decimal(str(fs["total_amount"]))
+        for r in fs_agg:
+            amt = Decimal(str(r["total_amount"]))
             total_fsale_amt += amt
-            fsale_by_period[_bucket_date(fs["sale_date"], clean_gran)] += amt
+            fsale_by_period[_bucket_date(r["_id"], clean_gran)] += amt
 
         all_feed_periods = sorted(
             set(feed_consumption_by_period) | set(pur_by_period) | set(fsale_by_period)
@@ -293,15 +305,14 @@ class AnalyticsService:
             for p in all_feed_periods
         ]
 
-        # 5. Farmer Payments & Financial Trends
-        raw_payments = self._payments.search(start_date=clean_start, end_date=clean_end, limit=5000)
-        payments = [py for py in raw_payments if py.get("status") != "CANCELLED"]
+        # 5. Farmer Payments & Financial Trends (exact DB aggregations)
+        pay_agg = self._payments.aggregate_by_date(start_date=clean_start, end_date=clean_end)
         pay_by_period: dict[str, Decimal] = defaultdict(lambda: Decimal("0.00"))
         total_payments_amt = Decimal("0.00")
-        for py in payments:
-            amt = Decimal(str(py["amount"]))
+        for r in pay_agg:
+            amt = Decimal(str(r["amount_paid"]))
             total_payments_amt += amt
-            pay_by_period[_bucket_date(py["payment_date"], clean_gran)] += amt
+            pay_by_period[_bucket_date(r["_id"], clean_gran)] += amt
 
         payment_trends = [
             {"period": p, "amount_paid": float(round_currency(v))}
@@ -314,17 +325,18 @@ class AnalyticsService:
             Decimal("0.00"),
         )
 
-        raw_fin = self._finance.search(start_date=clean_start, end_date=clean_end, limit=10000)
-        fin_active = [tx for tx in raw_fin if tx.get("status") != "CANCELLED"]
+        fin_agg = self._finance.aggregate_grouped(start_date=clean_start, end_date=clean_end)
         fin_by_period: dict[str, dict[str, Decimal]] = defaultdict(
             lambda: {"income": Decimal("0.00"), "expense": Decimal("0.00")}
         )
         total_income = Decimal("0.00")
         total_expense = Decimal("0.00")
-        for tx in fin_active:
-            amt = Decimal(str(tx["amount"]))
-            b = _bucket_date(tx["transaction_date"], clean_gran)
-            if tx["tx_type"] == "INCOME":
+        fin_active_count = 0
+        for r in fin_agg["rows"]:
+            fin_active_count += int(r["count"])
+            amt = Decimal(str(r["total_amount"]))
+            b = _bucket_date(r["_id"]["transaction_date"], clean_gran)
+            if r["_id"]["tx_type"] == "INCOME":
                 total_income += amt
                 fin_by_period[b]["income"] += amt
             else:
@@ -357,17 +369,17 @@ class AnalyticsService:
                 "change_percent": round(pct_change, 2),
             }
 
-        distinct_collection_days = len({c["collection_date"] for c in collections})
+        distinct_collection_days = len({r["_id"]["collection_date"] for r in coll_cube["rows"]})
         return {
-            "has_sufficient_data": len(collections) > 0 or len(milk_sales) > 0 or len(fin_active) > 0,
+            "has_sufficient_data": collections_count > 0 or msale_entries_count > 0 or fin_active_count > 0,
             "data_coverage": {
                 "distinct_collection_days": distinct_collection_days,
-                "collection_records": len(collections),
-                "milk_sale_records": len(milk_sales),
-                "financial_records": len(fin_active),
+                "collection_records": collections_count,
+                "milk_sale_records": msale_entries_count,
+                "financial_records": fin_active_count,
             },
             "kpis": {
-                "total_farmers": len(all_farmers),
+                "total_farmers": total_farmers_count,
                 "active_farmers": active_farmers,
                 "total_milk_collected_liters": float(round_currency(total_coll_liters)),
                 "total_milk_collection_value": float(round_currency(total_coll_amount)),

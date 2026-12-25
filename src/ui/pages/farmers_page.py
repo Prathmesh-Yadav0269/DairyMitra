@@ -7,6 +7,7 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import render_page_header
 from src.ui.layout import render_safe_error
 
 _MILK_TYPES = ["COW", "BUFFALO", "MIXED"]
@@ -19,7 +20,7 @@ def render_farmers_page(container: AppContainer, actor: ActorContext | None, lan
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("farmers_heading", lang))
+    render_page_header(t("farmers_heading", lang), subtitle=t("farmers_subtitle", lang), icon="🧑‍🌾")
 
     tab_labels = [t("farmer_directory", lang), t("farmer_profile_history", lang)]
     can_create = has_permission(verified, Permission.FARMERS_CREATE)
@@ -79,12 +80,18 @@ def render_farmers_page(container: AppContainer, actor: ActorContext | None, lan
         is_active_filter = True if status_opt == "ACTIVE" else (False if status_opt == "INACTIVE" else None)
 
         try:
-            farmers = container.farmer_service.search_farmers(
+            page_size = 100
+            page_num = int(st.number_input("Page", min_value=1, value=1, step=1, key="farmer_search_page"))
+            page_res = container.farmer_service.search_farmers_paginated(
                 verified,
                 query_text=query_text or None,
                 village=village_filter or None,
                 is_active=is_active_filter,
+                limit=page_size,
+                skip=(page_num - 1) * page_size,
             )
+            farmers = page_res["items"]
+            total_farmers = page_res["total_count"]
         except DairyMitraError as exc:
             render_safe_error(exc)
             return
@@ -92,6 +99,9 @@ def render_farmers_page(container: AppContainer, actor: ActorContext | None, lan
         if not farmers:
             st.info(t("no_records", lang))
         else:
+            start_idx = page_res["skip"] + 1
+            end_idx = page_res["skip"] + len(farmers)
+            st.caption(f"Showing {start_idx}–{end_idx} of {total_farmers} farmer(s)")
             rows = [
                 {
                     t("farmer_code", lang): f["farmer_code"],
@@ -99,7 +109,8 @@ def render_farmers_page(container: AppContainer, actor: ActorContext | None, lan
                     t("contact_number", lang): f["contact_number"],
                     t("village", lang): f["village"],
                     t("milk_types_supplied", lang): ", ".join(f["milk_types_supplied"]),
-                    "Status": t("active", lang) if f["is_active"] else t("inactive", lang),
+                    t("status_col", lang): t("active", lang) if f["is_active"] else t("inactive", lang),
+                    t("record_type_col", lang): t("demo_data_badge", lang) if f.get("is_demo") else t("real_data_badge", lang),
                 }
                 for f in farmers
             ]

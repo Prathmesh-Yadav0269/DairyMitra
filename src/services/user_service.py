@@ -3,7 +3,13 @@
 from typing import Any
 
 from src.config.settings import Settings
-from src.core.exceptions import ConflictError, NotFoundError, ValidationError
+from src.core.exceptions import (
+    AuthenticationError,
+    AuthorizationError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from src.core.validators import (
     require_non_empty_str,
     validate_bool,
@@ -15,7 +21,7 @@ from src.core.validators import (
 )
 from src.db.repositories.session_repo import SessionRepository
 from src.db.repositories.user_repo import UserRepository
-from src.security.password import hash_password
+from src.security.password import hash_password, verify_password
 from src.security.permissions import Permission
 from src.security.rbac import (
     ActorContext,
@@ -393,5 +399,165 @@ class UserService:
             resource_id=str(obj_id),
             outcome=AuditOutcome.SUCCESS,
             metadata={"updated_fields": sorted(updates.keys())},
+        )
+        return to_public_user(updated)
+
+    def change_password(
+        self,
+        actor: ActorContext | None,
+        *,
+        current_password: str,
+        new_password: str,
+    ) -> dict[str, Any]:
+        """Allow an authenticated user to change their own password."""
+        verified_actor = authorize(
+            actor,
+            Permission.AUTH_SELF_READ,
+            audit_service=self._audit,
+            module="users",
+        )
+        obj_id = validate_object_id(verified_actor.user_id, "user_id")
+        user_doc = self._users.find_by_id(obj_id)
+        if user_doc is None:
+            raise NotFoundError("User account not found.")
+
+        if not isinstance(current_password, str) or not verify_password(
+            current_password, user_doc.get("password_hash", "")
+        ):
+            self._audit.safe_log_event(
+                actor_id=verified_actor.user_id,
+                actor_username=verified_actor.username,
+                actor_role=verified_actor.role.value,
+                action="change_password",
+                module="users",
+                resource_id=str(obj_id),
+                outcome=AuditOutcome.FAILURE,
+                metadata={"reason": "invalid_current_password"},
+            )
+            raise AuthenticationError("Current password is incorrect.")
+
+        clean_new = validate_password_strength(
+            new_password,
+            min_length=self._settings.password_min_length,
+        )
+        if clean_new == current_password:
+            raise ValidationError(
+                "New password must differ from the current password.",
+                field="new_password",
+            )
+
+        new_hash = hash_password(clean_new, rounds=self._settings.bcrypt_rounds)
+        updated = self._users.update_fields(obj_id, {"password_hash": new_hash})
+        if updated is None:
+            raise NotFoundError("User account not found.")
+
+        self._audit.safe_log_event(
+            actor_id=verified_actor.user_id,
+            actor_username=verified_actor.username,
+            actor_role=verified_actor.role.value,
+            action="change_password",
+            module="users",
+            resource_id=str(obj_id),
+            outcome=AuditOutcome.SUCCESS,
+            metadata={"self_service": True},
+        )
+        return to_public_user(updated)
+
+    def reset_password(
+        self,
+        actor: ActorContext | None,
+        target_user_id: str,
+        *,
+        new_password: str,
+    ) -> dict[str, Any]:
+        """Admin-authorized password reset with session revocation and lockout clear."""
+        obj_id = validate_object_id(target_user_id, "user_id")
+        verified_actor = authorize(
+            actor,
+            Permission.USERS_UPDATE,
+            audit_service=self._audit,
+            module="users",
+            resource_id=str(obj_id),
+        )
+        target_doc = self._users.find_by_id(obj_id)
+        if target_doc is None:
+            raise NotFoundError("User account not found.")
+
+        if target_doc.get("role") == Role.ADMIN.value and verified_actor.role != Role.ADMIN:
+            self._audit.safe_log_event(
+                actor_id=verified_actor.user_id,
+                actor_username=verified_actor.username,
+                actor_role=verified_actor.role.value,
+                action="reset_password",
+                module="users",
+                resource_id=str(obj_id),
+                outcome=AuditOutcome.DENIED,
+                metadata={"reason": "admin_target_requires_admin_actor"},
+            )
+            raise AuthorizationError("Only an ADMIN can reset another ADMIN account's password.")
+
+        clean_new = validate_password_strength(
+            new_password,
+            min_length=self._settings.password_min_length,
+        )
+        new_hash = hash_password(clean_new, rounds=self._settings.bcrypt_rounds)
+        updated = self._users.update_fields(
+            obj_id,
+            {
+                "password_hash": new_hash,
+                "failed_login_attempts": 0,
+                "locked_until": None,
+            },
+        )
+        if updated is None:
+            raise NotFoundError("User account not found.")
+
+        revoked_sessions = self._sessions.revoke_all_for_user(obj_id)
+        self._audit.safe_log_event(
+            actor_id=verified_actor.user_id,
+            actor_username=verified_actor.username,
+            actor_role=verified_actor.role.value,
+            action="reset_password",
+            module="users",
+            resource_id=str(obj_id),
+            outcome=AuditOutcome.SUCCESS,
+            metadata={"revoked_sessions": revoked_sessions},
+        )
+        return to_public_user(updated)
+
+    def unlock_user(
+        self,
+        actor: ActorContext | None,
+        target_user_id: str,
+        *,
+        reason: str = "Administrative unlock",
+    ) -> dict[str, Any]:
+        """Admin-authorized unlock clearing temporary lockout counters with audit trail."""
+        obj_id = validate_object_id(target_user_id, "user_id")
+        verified_actor = authorize(
+            actor,
+            Permission.USERS_UPDATE,
+            audit_service=self._audit,
+            module="users",
+            resource_id=str(obj_id),
+        )
+        target_doc = self._users.find_by_id(obj_id)
+        if target_doc is None:
+            raise NotFoundError("User account not found.")
+
+        clean_reason = require_non_empty_str(reason, "reason", min_len=3, max_len=200)
+        updated = self._users.clear_lockout(obj_id)
+        if updated is None:
+            raise NotFoundError("User account not found.")
+
+        self._audit.safe_log_event(
+            actor_id=verified_actor.user_id,
+            actor_username=verified_actor.username,
+            actor_role=verified_actor.role.value,
+            action="unlock_user",
+            module="users",
+            resource_id=str(obj_id),
+            outcome=AuditOutcome.SUCCESS,
+            metadata={"reason": clean_reason, "target_username": target_doc["username"]},
         )
         return to_public_user(updated)

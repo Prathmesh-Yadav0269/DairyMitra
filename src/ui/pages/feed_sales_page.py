@@ -7,7 +7,9 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import render_page_header
 from src.ui.layout import render_safe_error
+from src.ui.session_state import get_or_create_form_idempotency_key, rotate_form_idempotency_key
 
 _FEED_SALE_PAY_METHODS = ["CASH", "CREDIT", "UPI", "BANK_TRANSFER", "CHEQUE"]
 
@@ -18,7 +20,7 @@ def render_feed_sales_page(container: AppContainer, actor: ActorContext | None, 
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("feed_sales_heading", lang))
+    render_page_header(t("feed_sales_heading", lang), subtitle="Farmer-linked feed sales with atomic stock deduction and credit tracking.", icon="🌾")
 
     can_create = has_permission(verified, Permission.FEED_SALES_CREATE)
     tab_names = [t("sales_records", lang)]
@@ -40,7 +42,7 @@ def render_feed_sales_page(container: AppContainer, actor: ActorContext | None, 
             if not farmers or not items:
                 st.warning("Active farmers and active inventory items are required.")
             else:
-                with st.form("feed_sale_form", clear_on_submit=True):
+                with st.form("feed_sale_form", clear_on_submit=False):
                     c1, c2 = st.columns(2)
                     with c1:
                         farmer_id = st.selectbox(
@@ -69,6 +71,7 @@ def render_feed_sales_page(container: AppContainer, actor: ActorContext | None, 
                     sub = st.form_submit_button(t("record_feed_sale", lang))
 
                 if sub:
+                    idem_key = get_or_create_form_idempotency_key("feed_sale_form")
                     try:
                         created = container.feed_sale_service.record_feed_sale(
                             verified,
@@ -80,7 +83,9 @@ def render_feed_sales_page(container: AppContainer, actor: ActorContext | None, 
                             amount_paid=amount_paid or None,
                             sale_datetime=s_date,
                             notes=notes or None,
+                            idempotency_key=idem_key,
                         )
+                        rotate_form_idempotency_key("feed_sale_form")
                         st.success(
                             f"{created['sale_ref']} | Total: {created['total_amount']} | Due: {created['balance_due']}"
                         )

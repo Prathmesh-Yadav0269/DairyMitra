@@ -7,6 +7,7 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import format_inr, humanize_rows, render_page_header
 from src.ui.layout import render_safe_error
 
 _INCOME_CATS = ["MILK_SALE", "FEED_SALE", "MEMBERSHIP_FEE", "SUBSIDY_GRANT", "OTHER_INCOME"]
@@ -19,16 +20,16 @@ def render_finance_page(container: AppContainer, actor: ActorContext | None, lan
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("finance_heading", lang))
+    render_page_header(t("finance_heading", lang), subtitle="Cash and bank income/expense ledger with audit-safe corrections.", icon="📒")
 
     try:
         summary = container.finance_service.get_financial_summary(verified)
         m1, m2, m3, m4, m5 = st.columns(5)
-        m1.metric(t("total_income", lang), summary["total_income"])
-        m2.metric(t("total_expense", lang), summary["total_expense"])
-        m3.metric(t("net_balance", lang), summary["net_balance"])
-        m4.metric(t("cash_balance", lang), summary["cash_balance"])
-        m5.metric(t("bank_balance", lang), summary["bank_balance"])
+        m1.metric(t("total_income", lang), format_inr(summary["total_income"], decimals=2))
+        m2.metric(t("total_expense", lang), format_inr(summary["total_expense"], decimals=2))
+        m3.metric(t("net_balance", lang), format_inr(summary["net_balance"], decimals=2))
+        m4.metric(t("cash_balance", lang), format_inr(summary["cash_balance"], decimals=2))
+        m5.metric(t("bank_balance", lang), format_inr(summary["bank_balance"], decimals=2))
     except DairyMitraError as exc:
         render_safe_error(exc)
 
@@ -97,7 +98,7 @@ def render_finance_page(container: AppContainer, actor: ActorContext | None, lan
         if not txs:
             st.info(t("no_records", lang))
         else:
-            st.dataframe(txs, use_container_width=True, hide_index=True)
+            st.dataframe(humanize_rows(txs), use_container_width=True, hide_index=True)
 
             if has_permission(verified, Permission.FINANCE_CORRECT):
                 manual_eligible = [

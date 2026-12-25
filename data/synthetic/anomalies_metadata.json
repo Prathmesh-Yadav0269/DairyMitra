@@ -1,0 +1,56 @@
+{
+  "synthetic_only": true,
+  "seed": 42,
+  "date_range": {
+    "start_date": "2025-12-01",
+    "end_date": "2026-11-30",
+    "days": 365
+  },
+  "record_counts": {
+    "milk_collections_synthetic.csv": 2190,
+    "feed_sales_synthetic.csv": 730,
+    "financial_tx_synthetic.csv": 730
+  },
+  "anomalies": [
+    {
+      "anomaly_id": "SYN-ANOM-01",
+      "date": "2026-03-15",
+      "dataset": "milk_collections_synthetic.csv",
+      "label": "SUDDEN_MILK_INTAKE_DROP",
+      "severity": "HIGH",
+      "reason": "Simulated 55% drop in daily milk collection volume due to transport disruption."
+    },
+    {
+      "anomaly_id": "SYN-ANOM-02",
+      "date": "2026-05-10",
+      "dataset": "feed_sales_synthetic.csv",
+      "label": "FEED_DEMAND_SURGE",
+      "severity": "MEDIUM",
+      "reason": "Simulated 3.5x bulk cattle feed demand spike during peak summer fodder shortage."
+    },
+    {
+      "anomaly_id": "SYN-ANOM-03",
+      "date": "2026-07-22",
+      "dataset": "milk_collections_synthetic.csv",
+      "label": "MILK_QUALITY_FAT_SNF_DROP",
+      "severity": "HIGH",
+      "reason": "Simulated sharp drop in fat_percent (-1.4) and snf_percent (-1.1) indicating quality alert."
+    },
+    {
+      "anomaly_id": "SYN-ANOM-04",
+      "date": "2026-08-18",
+      "dataset": "financial_tx_synthetic.csv",
+      "label": "ABNORMAL_EXPENSE_SPIKE",
+      "severity": "HIGH",
+      "reason": "Simulated 4.0x operating expense spike for emergency chilling-plant repair."
+    },
+    {
+      "anomaly_id": "SYN-ANOM-05",
+      "date": "2026-10-05",
+      "dataset": "financial_tx_synthetic.csv",
+      "label": "SHARP_REVENUE_DROP",
+      "severity": "MEDIUM",
+      "reason": "Simulated 65% drop in daily milk-sale income causing negative net cashflow shock."
+    }
+  ]
+}

@@ -4,7 +4,8 @@ from decimal import Decimal
 import secrets
 from typing import Any
 
-from src.core.exceptions import NotFoundError, ValidationError
+from src.core.exceptions import ConflictError, NotFoundError, ValidationError
+from src.core.idempotency import compute_request_fingerprint
 from src.core.validators import (
     require_non_empty_str,
     validate_buyer_type,
@@ -12,6 +13,7 @@ from src.core.validators import (
     validate_milk_type,
     validate_object_id,
     validate_optional_contact_number,
+    validate_optional_idempotency_key,
     validate_quantity_liters,
     validate_rate_per_liter,
     validate_utc_datetime,
@@ -75,6 +77,7 @@ class MilkSaleService:
         buyer_contact: str | None = None,
         sale_datetime: Any = None,
         notes: str | None = None,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
         """Validate, compute, and store a milk sale transaction."""
         verified_actor = authorize(
@@ -100,28 +103,59 @@ class MilkSaleService:
             if isinstance(notes, str) and notes.strip()
             else ""
         )
+        clean_idem = validate_optional_idempotency_key(idempotency_key)
+        fingerprint: str | None = None
+        if clean_idem is not None:
+            fingerprint = compute_request_fingerprint(
+                "milk_sales",
+                {
+                    "milk_type": clean_milk,
+                    "quantity_liters": clean_qty,
+                    "sale_rate_per_liter": clean_rate,
+                    "buyer_name": clean_buyer,
+                    "buyer_type": clean_buyer_type,
+                    "buyer_contact": clean_contact,
+                    "sale_datetime": clean_dt if sale_datetime is not None else None,
+                    "notes": clean_notes,
+                },
+            )
+            existing = self._sales.find_by_idempotency_key(clean_idem)
+            if existing is not None:
+                if existing.get("request_fingerprint") == fingerprint:
+                    return to_public_sale(existing)
+                raise ConflictError("Idempotency key already used with different milk sale details.")
 
         total_amount = round_currency(clean_qty * clean_rate)
         sale_ref = f"MS-{clean_date.replace('-', '')}-{secrets.token_hex(3).upper()}"
 
-        created = self._sales.create(
-            {
-                "sale_ref": sale_ref,
-                "sale_datetime": clean_dt,
-                "sale_date": clean_date,
-                "milk_type": clean_milk,
-                "quantity_liters": float(clean_qty),
-                "sale_rate_per_liter": float(clean_rate),
-                "total_amount": float(total_amount),
-                "buyer_name": clean_buyer,
-                "buyer_type": clean_buyer_type,
-                "buyer_contact": clean_contact,
-                "status": "RECORDED",
-                "recorded_by_id": verified_actor.user_id,
-                "recorded_by_username": verified_actor.username,
-                "notes": clean_notes,
-            }
-        )
+        doc_payload: dict[str, Any] = {
+            "sale_ref": sale_ref,
+            "sale_datetime": clean_dt,
+            "sale_date": clean_date,
+            "milk_type": clean_milk,
+            "quantity_liters": float(clean_qty),
+            "sale_rate_per_liter": float(clean_rate),
+            "total_amount": float(total_amount),
+            "buyer_name": clean_buyer,
+            "buyer_type": clean_buyer_type,
+            "buyer_contact": clean_contact,
+            "status": "RECORDED",
+            "recorded_by_id": verified_actor.user_id,
+            "recorded_by_username": verified_actor.username,
+            "notes": clean_notes,
+        }
+        if clean_idem is not None:
+            doc_payload["idempotency_key"] = clean_idem
+            doc_payload["request_fingerprint"] = fingerprint
+
+        try:
+            created = self._sales.create(doc_payload)
+        except ConflictError:
+            if clean_idem is not None:
+                existing = self._sales.find_by_idempotency_key(clean_idem)
+                if existing is not None and existing.get("request_fingerprint") == fingerprint:
+                    return to_public_sale(existing)
+            raise
         public = to_public_sale(created)
         self._audit.safe_log_event(
             actor_id=verified_actor.user_id,
@@ -156,6 +190,91 @@ class MilkSaleService:
         if doc is None:
             raise NotFoundError("Milk sale record not found.")
         return to_public_sale(doc)
+
+    def get_summary(
+        self,
+        actor: ActorContext | None,
+        *,
+        milk_type: str | None = None,
+        start_date: Any = None,
+        end_date: Any = None,
+    ) -> dict[str, Any]:
+        """Exact non-cancelled milk sales revenue and volume via MongoDB aggregation."""
+        authorize(
+            actor,
+            Permission.MILK_SALES_READ,
+            audit_service=self._audit,
+            module="milk_sales",
+        )
+        clean_milk = validate_milk_type(milk_type) if milk_type else None
+        clean_start = validate_date_str(start_date, "start_date") if start_date else None
+        clean_end = validate_date_str(end_date, "end_date") if end_date else None
+        if clean_start and clean_end and clean_start > clean_end:
+            raise ValidationError("Start date cannot be after end date.", field="start_date")
+        agg = self._sales.aggregate_grouped(
+            group_id=None,
+            milk_type=clean_milk,
+            start_date=clean_start,
+            end_date=clean_end,
+            include_cancelled_count=True,
+        )
+        row = agg["rows"][0] if agg["rows"] else None
+        if row is None:
+            return {"entries": 0, "cancelled_count": int(agg.get("cancelled_count", 0)), "total_liters": 0.0, "total_amount": 0.0}
+        return {
+            "entries": int(row["entries"]),
+            "cancelled_count": int(agg.get("cancelled_count", 0)),
+            "total_liters": float(round_currency(Decimal(str(row["total_liters"])))),
+            "total_amount": float(round_currency(Decimal(str(row["total_amount"])))),
+        }
+
+    def list_sales_paginated(
+        self,
+        actor: ActorContext | None,
+        *,
+        milk_type: str | None = None,
+        buyer_type: str | None = None,
+        status: str | None = None,
+        start_date: Any = None,
+        end_date: Any = None,
+        query_text: str | None = None,
+        limit: int = 200,
+        skip: int = 0,
+    ) -> dict[str, Any]:
+        """Paginated milk sales listing with exact total_count metadata (DEC-07)."""
+        bounded_limit = max(1, min(int(limit), 500))
+        bounded_skip = max(0, int(skip))
+        items = self.list_sales(
+            actor,
+            milk_type=milk_type,
+            buyer_type=buyer_type,
+            status=status,
+            start_date=start_date,
+            end_date=end_date,
+            query_text=query_text,
+            limit=bounded_limit,
+            skip=bounded_skip,
+        )
+        clean_milk = validate_milk_type(milk_type) if milk_type else None
+        clean_buyer_type = validate_buyer_type(buyer_type) if buyer_type else None
+        clean_status = require_non_empty_str(status, "status").upper() if status else None
+        clean_start = validate_date_str(start_date, "start_date") if start_date else None
+        clean_end = validate_date_str(end_date, "end_date") if end_date else None
+        total = self._sales.count(
+            milk_type=clean_milk,
+            buyer_type=clean_buyer_type,
+            status=clean_status,
+            start_date=clean_start,
+            end_date=clean_end,
+            query_text=query_text,
+        )
+        return {
+            "items": items,
+            "total_count": total,
+            "skip": bounded_skip,
+            "limit": bounded_limit,
+            "has_more": (bounded_skip + len(items)) < total,
+        }
 
     def list_sales(
         self,

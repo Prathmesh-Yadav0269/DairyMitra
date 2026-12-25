@@ -69,19 +69,23 @@ class SimulationService:
         if clean_start and clean_end and clean_start > clean_end:
             raise ValidationError("Start date cannot be after end date.", field="start_date")
 
-        colls = [
-            c for c in self._collections.search(start_date=clean_start, end_date=clean_end, limit=10000)
-            if c.get("status") != "VOIDED"
-        ]
-        sales = [
-            s for s in self._milk_sales.search(start_date=clean_start, end_date=clean_end, limit=10000)
-            if s.get("status") != "CANCELLED"
-        ]
+        coll_agg = self._collections.aggregate_grouped(
+            group_id=None,
+            start_date=clean_start,
+            end_date=clean_end,
+        )
+        sale_agg = self._milk_sales.aggregate_grouped(
+            group_id=None,
+            start_date=clean_start,
+            end_date=clean_end,
+        )
+        coll_row = coll_agg["rows"][0] if coll_agg["rows"] else None
+        sale_row = sale_agg["rows"][0] if sale_agg["rows"] else None
 
-        base_coll_liters = sum((Decimal(str(c["quantity_liters"])) for c in colls), Decimal("0.00"))
-        base_farmer_payout = sum((Decimal(str(c["total_amount"])) for c in colls), Decimal("0.00"))
-        base_sale_liters = sum((Decimal(str(s["quantity_liters"])) for s in sales), Decimal("0.00"))
-        base_sale_rev = sum((Decimal(str(s["total_amount"])) for s in sales), Decimal("0.00"))
+        base_coll_liters = Decimal(str(coll_row["total_liters"])) if coll_row else Decimal("0.00")
+        base_farmer_payout = Decimal(str(coll_row["total_amount"])) if coll_row else Decimal("0.00")
+        base_sale_liters = Decimal(str(sale_row["total_liters"])) if sale_row else Decimal("0.00")
+        base_sale_rev = Decimal(str(sale_row["total_amount"])) if sale_row else Decimal("0.00")
 
         vol_mult = Decimal("1.00") + (vol_pct / Decimal("100.00"))
         coll_rate_mult = Decimal("1.00") + (coll_rate_pct / Decimal("100.00"))
@@ -140,14 +144,12 @@ class SimulationService:
         if not isinstance(planning_days, int) or isinstance(planning_days, bool) or not (1 <= planning_days <= 365):
             raise ValidationError("planning_days must be between 1 and 365.", field="planning_days")
 
-        items = [to_public_item(d) for d in self._inventory.search(is_active=True, limit=1000)]
-        sales = [s for s in self._feed_sales.search(limit=10000) if s.get("status") != "CANCELLED"]
-
-        distinct_sale_days = len({s["sale_date"] for s in sales}) or 1
-        demand_by_item: dict[str, Decimal] = {}
-        for s in sales:
-            iid = str(s["item_id"])
-            demand_by_item[iid] = demand_by_item.get(iid, Decimal("0.00")) + Decimal(str(s["quantity"]))
+        items = [to_public_item(d) for batch in self._inventory.iter_batched(is_active=True, batch_size=500) for d in batch]
+        demand_agg = self._feed_sales.aggregate_demand_by_item()
+        distinct_sale_days = int(demand_agg["distinct_sale_days"]) or 1
+        demand_by_item: dict[str, Decimal] = {
+            iid: Decimal(str(qty)) for iid, qty in demand_agg["by_item"].items()
+        }
 
         demand_mult = Decimal("1.00") + (demand_pct / Decimal("100.00"))
         price_mult = Decimal("1.00") + (price_pct / Decimal("100.00"))
@@ -197,7 +199,7 @@ class SimulationService:
                 "demand_change_percent": float(demand_pct),
                 "purchase_price_change_percent": float(price_pct),
                 "planning_days": planning_days,
-                "historical_sale_days_observed": len({s["sale_date"] for s in sales}),
+                "historical_sale_days_observed": int(demand_agg["distinct_sale_days"]),
             },
             "calculation_method": "Estimates daily demand from actual feed sales per observed sale day and applies simulated demand & unit-cost multipliers.",
             "baseline_valuation": float(round_currency(base_val)),
@@ -229,12 +231,15 @@ class SimulationService:
         if clean_start and clean_end and clean_start > clean_end:
             raise ValidationError("Start date cannot be after end date.", field="start_date")
 
-        txs = [
-            tx for tx in self._finance.search(start_date=clean_start, end_date=clean_end, limit=10000)
-            if tx.get("status") != "CANCELLED"
-        ]
-        base_inc = sum((Decimal(str(t["amount"])) for t in txs if t["tx_type"] == "INCOME"), Decimal("0.00"))
-        base_exp = sum((Decimal(str(t["amount"])) for t in txs if t["tx_type"] == "EXPENSE"), Decimal("0.00"))
+        fin_agg = self._finance.aggregate_grouped(start_date=clean_start, end_date=clean_end)
+        base_inc = sum(
+            (Decimal(str(r["total_amount"])) for r in fin_agg["rows"] if r["_id"]["tx_type"] == "INCOME"),
+            Decimal("0.00"),
+        )
+        base_exp = sum(
+            (Decimal(str(r["total_amount"])) for r in fin_agg["rows"] if r["_id"]["tx_type"] == "EXPENSE"),
+            Decimal("0.00"),
+        )
 
         sim_inc = round_currency(base_inc * (Decimal("1.00") + inc_pct / Decimal("100.00")))
         sim_exp = round_currency(base_exp * (Decimal("1.00") + exp_pct / Decimal("100.00")))

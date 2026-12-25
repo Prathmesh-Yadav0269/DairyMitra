@@ -7,6 +7,7 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import humanize_rows, render_page_header
 from src.ui.layout import render_safe_error
 
 _CATEGORIES = ["CATTLE_FEED", "MINERAL_MIXTURE", "FODDER", "SUPPLEMENT", "EQUIPMENT", "OTHER"]
@@ -19,7 +20,7 @@ def render_inventory_page(container: AppContainer, actor: ActorContext | None, l
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("inventory_heading", lang))
+    render_page_header(t("inventory_heading", lang), subtitle="Monitor cattle feed stock levels, low-stock thresholds, and adjustments.", icon="📦")
 
     can_create = has_permission(verified, Permission.INVENTORY_CREATE)
     can_adjust = has_permission(verified, Permission.INVENTORY_ADJUST)
@@ -153,7 +154,7 @@ def render_inventory_page(container: AppContainer, actor: ActorContext | None, l
             if not movements:
                 st.info(t("no_records", lang))
             else:
-                st.dataframe(movements, use_container_width=True, hide_index=True)
+                st.dataframe(humanize_rows(movements), use_container_width=True, hide_index=True)
         except DairyMitraError as exc:
             render_safe_error(exc)
     idx += 1

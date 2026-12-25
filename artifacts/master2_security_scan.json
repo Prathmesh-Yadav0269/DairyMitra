@@ -1,0 +1,52 @@
+{
+  "timestamp": "2026-12-25T12:15:00+05:30",
+  "pip_check": "PASS",
+  "static_secret_scan": {
+    "status": "PASS",
+    "files_scanned": 139,
+    "real_secrets": 0,
+    "synthetic_test_fixtures": 6
+  },
+  "git_history_secret_scan": {
+    "status": "PASS",
+    "hits": 0
+  },
+  "env_gitignored": true,
+  "tracked_env_files": 0,
+  "bandit": {
+    "status": "PASS",
+    "total": 15,
+    "high": 0,
+    "medium": 0,
+    "low": 15
+  },
+  "ruff": {
+    "status": "WARNING",
+    "total": 95,
+    "top_codes": {
+      "I001": 42,
+      "BLE001": 12,
+      "F401": 11,
+      "UP017": 9,
+      "F841": 5
+    }
+  },
+  "pip_audit_local": {
+    "status": "FAIL",
+    "total_dependencies_scanned": 103,
+    "vulnerable_packages_count": 9,
+    "total_advisories": 83,
+    "vulnerable_packages": [
+      "dnspython==2.8.0",
+      "pillow==12.3.0",
+      "pip==22.3",
+      "pyarrow==19.0.1",
+      "pymongo==4.17.0",
+      "pytest==9.0.2",
+      "python-dotenv==1.0.0",
+      "setuptools==65.5.0",
+      "streamlit==1.53.0"
+    ],
+    "note": "No broad unverified upgrades performed per safety policy; tracked in open GitHub Issue #5."
+  }
+}

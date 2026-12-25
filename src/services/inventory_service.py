@@ -179,6 +179,25 @@ class InventoryService:
             raise NotFoundError("Inventory item not found.")
         return to_public_item(doc)
 
+    def get_inventory_summary(
+        self,
+        actor: ActorContext | None,
+        *,
+        category: str | None = None,
+        is_active: bool | None = None,
+    ) -> dict[str, Any]:
+        """Exact inventory counts and valuation via MongoDB aggregation (DEC-07)."""
+        authorize(actor, Permission.INVENTORY_READ, audit_service=self._audit, module="inventory")
+        clean_cat = validate_inventory_category(category) if category else None
+        clean_active = validate_bool(is_active, "is_active") if is_active is not None else None
+        raw = self._items.aggregate_summary(category=clean_cat, is_active=clean_active)
+        return {
+            "total_items": raw["total_items"],
+            "active_items": raw["active_items"],
+            "low_stock_count": raw["low_stock_count"],
+            "total_valuation": float(round_currency(Decimal(str(raw["total_valuation"])))),
+        }
+
     def search_items(
         self,
         actor: ActorContext | None,

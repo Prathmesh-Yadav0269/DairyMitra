@@ -7,7 +7,9 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import humanize_rows, render_page_header
 from src.ui.layout import render_safe_error
+from src.ui.session_state import get_or_create_form_idempotency_key, rotate_form_idempotency_key
 
 _MILK_TYPES = ["COW", "BUFFALO", "MIXED"]
 _SHIFTS = ["MORNING", "EVENING"]
@@ -24,7 +26,7 @@ def render_milk_collection_page(
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("milk_collection_heading", lang))
+    render_page_header(t("milk_collection_heading", lang), subtitle=t("milk_collection_subtitle", lang), icon="🥛")
 
     can_create = has_permission(verified, Permission.MILK_COLLECTION_CREATE)
     can_manage_rates = has_permission(verified, Permission.MILK_RATES_MANAGE)
@@ -54,7 +56,7 @@ def render_milk_collection_page(
             if not active_farmers:
                 st.warning(t("no_records", lang))
             else:
-                with st.form("milk_collection_form", clear_on_submit=True):
+                with st.form("milk_collection_form", clear_on_submit=False):
                     c1, c2 = st.columns(2)
                     with c1:
                         farmer_id = st.selectbox(
@@ -97,6 +99,7 @@ def render_milk_collection_page(
                     submitted = st.form_submit_button(t("new_collection", lang))
 
                 if submitted:
+                    idem_key = get_or_create_form_idempotency_key("milk_collection_form")
                     try:
                         created = container.milk_collection_service.record_collection(
                             verified,
@@ -109,7 +112,9 @@ def render_milk_collection_page(
                             collection_datetime=coll_date,
                             manual_rate=manual_rate or None,
                             notes=notes or None,
+                            idempotency_key=idem_key,
                         )
+                        rotate_form_idempotency_key("milk_collection_form")
                         st.success(
                             f"{created['collection_ref']} | {created['quantity_liters']} L @ {created['rate_per_liter']} = {created['total_amount']}"
                         )
@@ -158,7 +163,8 @@ def render_milk_collection_page(
                     t("snf_percent", lang): r["snf_percent"],
                     t("rate_per_liter", lang): r["rate_per_liter"],
                     t("total_amount", lang): r["total_amount"],
-                    "Status": r["status"],
+                    t("status_col", lang): r["status"],
+                    t("record_type_col", lang): t("demo_data_badge", lang) if r.get("is_demo") else t("real_data_badge", lang),
                 }
                 for r in records
             ]
@@ -260,6 +266,6 @@ def render_milk_collection_page(
                 if not configs:
                     st.info(t("no_records", lang))
                 else:
-                    st.dataframe(configs, use_container_width=True, hide_index=True)
+                    st.dataframe(humanize_rows(configs), use_container_width=True, hide_index=True)
             except DairyMitraError as exc:
                 render_safe_error(exc)

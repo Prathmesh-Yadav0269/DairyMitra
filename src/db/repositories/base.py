@@ -28,6 +28,12 @@ def safe_db_operation(operation_name: str, conflict_message: str | None = None) 
         _logger.warning("Duplicate key during %s", operation_name)
         raise ConflictError(conflict_message or "A record with this unique value already exists.") from exc
     except PyMongoError as exc:
+        # Preserve MongoDB retryable transaction labels so session.with_transaction() retries WriteConflict
+        if (
+            exc.has_error_label("TransientTransactionError")
+            or exc.has_error_label("UnknownTransactionCommitResult")
+        ):
+            raise
         _logger.error("Database failure during %s: %s", operation_name, type(exc).__name__)
         raise DatabaseError("A database error occurred while processing the request.") from exc
 

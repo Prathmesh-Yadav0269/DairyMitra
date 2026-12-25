@@ -37,21 +37,31 @@ Database, Artifacts & Config (dairymitra_db, models_store/, src/config/settings.
 
 ## 3. Phase 4 Intelligence & ML Architecture
 
-1. **Historical Analytics ([analytics_service.py](file:///e:/dairymitra/src/services/analytics_service.py)):**
+1. **Historical Analytics ([analytics_service.py](../src/services/analytics_service.py)):**
    - Aggregates real non-voided/non-cancelled records across `daily`, `weekly`, `monthly`, and `yearly` buckets (never fabricates records).
-2. **Time-Aware ML Forecasting ([forecasting_service.py](file:///e:/dairymitra/src/services/forecasting_service.py)):**
+2. **Time-Aware ML Forecasting ([forecasting_service.py](../src/services/forecasting_service.py)):**
    - Domains: `MILK_COLLECTION_VOLUME`, `FARMER_MILK_SUPPLY`, `FEED_DEMAND`, `NET_CASHFLOW`.
-   - Minimum history gate: `MIN_HISTORY_DAYS = 14` days; returns `INSUFFICIENT_DATA` otherwise.
-   - Strictly causal features (`day_of_week`, `day_of_month`, `is_weekend`, `month`, `day_index`, `lag_1`, `lag_2`, `lag_3`, `lag_7`, `rolling_mean_3`, `rolling_mean_7`, `rolling_std_7`) evaluated on chronological holdout (no random shuffling).
-   - Evaluates `Ridge`, `RandomForestRegressor`, and `GradientBoostingRegressor` against `NaiveLastValue` and `MovingAvg7` baselines using MAE, RMSE, MAPE, and R2, plus empirical 95% residual intervals.
+   - Minimum history gate: `MIN_HISTORY_DAYS = 14` days (`MIN_RELIABLE_DAYS = 28` recommended; `< 28` days emits `LOW` confidence warning).
+   - Strictly causal features: `12` core features (`day_of_week`, `day_of_month`, `is_weekend`, `month`, `day_index`, `lag_1`, `lag_2`, `lag_3`, `lag_7`, `rolling_mean_3`, `rolling_mean_7`, `rolling_std_7`), plus cyclical `dow_sin/cos`, `month_sin/cos`, `lag_14`, `rolling_mean_14` (`>= 28` days) and `lag_30` (`>= 60` days).
+   - Missing-date handling: causal forward-fill (`causal_forward_fill`) for milk/feed volumes and `zero_cashflow` for financial net cashflow.
+   - Evaluates `Pipeline(StandardScaler + Ridge)`, `RandomForestRegressor`, and `GradientBoostingRegressor` against `NaiveLastValue` and `MovingAvg7` baselines using chronological holdout + walk-forward `TimeSeriesSplit` CV (`>= 20` samples), MAE, RMSE, MAPE, R² (`>= 5` points), and empirical 95% residual intervals.
+   - Paginated repository extraction (`list_all_for_forecasting()`) avoids silent `20,000`-record truncation.
+   - Isolated synthetic benchmarking (`benchmark_synthetic_csv()`) reads `data/synthetic/*.csv` without writing to MongoDB.
 3. **SHAP Explainability:**
    - `TreeExplainer` for tree ensembles and `LinearExplainer` for `Ridge`, yielding global feature attribution and per-prediction local explanations, accompanied by explicit non-causation disclaimer.
-4. **Model Registry ([model_registry_service.py](file:///e:/dairymitra/src/services/model_registry_service.py)):**
+4. **Model Registry ([model_registry_service.py](../src/services/model_registry_service.py)):**
    - Immutable versioning (`1, 2, 3...`) stored in `ml_models` with `.joblib` artifacts under `MODEL_ARTIFACTS_DIR` (`models_store/`, gitignored). Supports controlled activation/retirement without overwriting prior versions.
-5. **What-If Simulations ([simulation_service.py](file:///e:/dairymitra/src/services/simulation_service.py)):**
+5. **What-If Simulations ([simulation_service.py](../src/services/simulation_service.py)):**
    - Strictly read-only (`production_data_modified=False`) scenarios for milk economics, feed runway/valuation, and financial budgets.
-6. **AI Decision Support ([ai_decision_service.py](file:///e:/dairymitra/src/services/ai_decision_service.py)):**
+6. **AI Decision Support ([ai_decision_service.py](../src/services/ai_decision_service.py)) & Hybrid Anomaly Detection ([anomaly_service.py](../src/services/anomaly_service.py)):**
    - Evidence-backed alerts (`INVENTORY_REPLENISHMENT`, `MILK_COLLECTION_TREND`, `MILK_QUALITY_ALERT`, `FARMER_SUPPLY_DROP`, `FINANCIAL_ANOMALY`, `PAYABLES_COVERAGE`, `FORECAST_PLANNING`), strictly advisory (`requires_human_approval=True`, `auto_execution_enabled=False`).
+   - Hybrid anomaly detection combines causal Modified Z-Score (Median/MAD), Rolling Z-Score, and chronologically fitted `IsolationForest` (`Pipeline(StandardScaler + IsolationForest)`) across milk volume, fat/SNF quality, feed demand, expense, and income; assigns `LOW`/`MEDIUM`/`HIGH`/`CRITICAL` severity + `explanation_certainty`, persists optional IsolationForest artifacts via `ModelRegistryService`, and keeps live MongoDB strictly isolated from synthetic benchmarks.
+7. **Phase 5 Lightweight Multilingual Dairy Chatbot & AI Summaries ([rag_service.py](../src/services/rag_service.py)) & Sequential Gemini Provider ([gemini_provider.py](../src/services/gemini_provider.py)):**
+   - Loads curated `.txt` FAQs from `knowledge_base/` with SHA-256 deduplication, scores via in-memory `TfidfVectorizer(analyzer="char_wb")` + keyword overlap, separates `FAQ_SUPPORTED` from `GENERAL_EXPLANATION`, wraps FAQ context in `<untrusted_reference_context>`, sanitizes PII/IDs before LLM summaries, and executes Google Gemini sequentially (`GEMINI_PRIMARY_MODEL` -> `GEMINI_SECONDARY_MODEL` -> `GEMINI_TERTIARY_MODEL` -> offline FAQ fallback).
+8. **Data Integrity & Isolation (Remediation Layer):**
+   - Multi-document MongoDB transaction wrapper (`src/db/transactions.py`) for replica-set deployments (`rs0`), with safe single-node compatibility notes.
+   - Idempotency key registry (`src/core/idempotency.py`) + partial unique indexes preventing duplicate submissions across milk collection, milk sales, feed purchases, feed sales, and farmer payments.
+   - Isolated Demo Mode (`DEMO_MODE=true` -> `dairymitra_demo_db`) keeps demo data strictly separate from `dairymitra_db`.
 
 ---
 

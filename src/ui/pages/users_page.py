@@ -8,6 +8,7 @@ from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.security.roles import ALL_ROLES
 from src.services.system_service import AppContainer
+from src.ui.components import render_page_header
 from src.ui.layout import render_safe_error
 
 
@@ -18,7 +19,7 @@ def render_users_page(container: AppContainer, actor: ActorContext | None, lang:
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("users_heading", lang))
+    render_page_header(t("users_heading", lang), subtitle="Manage cooperative user accounts, roles, and active status.", icon="👥")
 
     if has_permission(verified, Permission.USERS_CREATE):
         with st.expander(t("create_user", lang), expanded=False):

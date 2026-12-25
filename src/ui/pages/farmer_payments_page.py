@@ -7,7 +7,9 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import format_inr, humanize_rows, render_page_header
 from src.ui.layout import render_safe_error
+from src.ui.session_state import get_or_create_form_idempotency_key, rotate_form_idempotency_key
 
 _PAY_METHODS = ["CASH", "BANK_TRANSFER", "UPI", "CHEQUE"]
 
@@ -22,7 +24,7 @@ def render_farmer_payments_page(
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("farmer_payments_heading", lang))
+    render_page_header(t("farmer_payments_heading", lang), subtitle="Settle net farmer milk dues after credit feed deductions.", icon="💳")
 
     can_create = has_permission(verified, Permission.FARMER_PAYMENTS_CREATE)
     tab_names = ["Outstanding Balances", "Payment History"]
@@ -55,12 +57,12 @@ def render_farmer_payments_page(
                 )
                 bal = next(b for b in payable if b["farmer_id"] == sel_fid)
                 m1, m2, m3, m4 = st.columns(4)
-                m1.metric(t("gross_milk_earnings", lang), bal["gross_milk_earnings"])
-                m2.metric(t("feed_credit_dues", lang), bal["feed_credit_dues"])
-                m3.metric(t("total_paid", lang), bal["total_payments_made"])
-                m4.metric(t("net_outstanding", lang), bal["net_payable_balance"])
+                m1.metric(t("gross_milk_earnings", lang), format_inr(bal["gross_milk_earnings"], decimals=2))
+                m2.metric(t("feed_credit_dues", lang), format_inr(bal["feed_credit_dues"], decimals=2))
+                m3.metric(t("total_paid", lang), format_inr(bal["total_payments_made"], decimals=2))
+                m4.metric(t("net_outstanding", lang), format_inr(bal["net_payable_balance"], decimals=2))
 
-                with st.form("farmer_payment_form", clear_on_submit=True):
+                with st.form("farmer_payment_form", clear_on_submit=False):
                     p_amt = st.number_input(
                         "Payment Amount",
                         min_value=0.01,
@@ -79,6 +81,7 @@ def render_farmer_payments_page(
                     if not confirmed:
                         st.warning(t("confirm_action", lang))
                     else:
+                        idem_key = get_or_create_form_idempotency_key("farmer_payment_form")
                         try:
                             created = container.farmer_payment_service.record_payment(
                                 verified,
@@ -88,7 +91,9 @@ def render_farmer_payments_page(
                                 payment_datetime=p_date,
                                 external_reference=p_ext or None,
                                 notes=p_notes or None,
+                                idempotency_key=idem_key,
                             )
+                            rotate_form_idempotency_key("farmer_payment_form")
                             st.success(f"{created['payment_ref']} | Paid: {created['amount']}")
                             st.rerun()
                         except DairyMitraError as exc:
@@ -105,7 +110,18 @@ def render_farmer_payments_page(
             if not all_bal:
                 st.info(t("no_records", lang))
             else:
-                st.dataframe(all_bal, use_container_width=True, hide_index=True)
+                bal_rows = [
+                    {
+                        "Farmer Code": b.get("farmer_code", ""),
+                        "Farmer Name": b.get("farmer_name", ""),
+                        "Milk Earnings (₹)": b.get("gross_milk_earnings", 0.0),
+                        "Feed Credit (₹)": b.get("feed_credit_dues", 0.0),
+                        "Paid (₹)": b.get("total_payments_made", 0.0),
+                        "Net Payable (₹)": b.get("net_payable_balance", 0.0),
+                    }
+                    for b in all_bal
+                ]
+                st.dataframe(bal_rows, use_container_width=True, hide_index=True)
         except DairyMitraError as exc:
             render_safe_error(exc)
     idx += 1
@@ -121,7 +137,7 @@ def render_farmer_payments_page(
         if not payments:
             st.info(t("no_records", lang))
         else:
-            st.dataframe(payments, use_container_width=True, hide_index=True)
+            st.dataframe(humanize_rows(payments), use_container_width=True, hide_index=True)
             if has_permission(verified, Permission.FARMER_PAYMENTS_CORRECT):
                 eligible = [p for p in payments if p["status"] != "CANCELLED"]
                 if eligible:

@@ -1,0 +1,13 @@
+# Milk Hygiene, Quality Testing, and Cold-Chain Storage
+
+[Section 1: Clean Milk Production at the Farm]
+Clean milk production begins with healthy animals, clean housing, and sanitized milking utensils. Before milking, wash the udder with clean water and dry it with a clean cloth. Discard the first few streams of foremilk into a strip cup to check for clots or abnormal appearance.
+
+[Section 2: Milk Composition — Fat and SNF]
+Milk quality and farmer pricing in dairy cooperatives commonly depend on Fat percentage and Solids-Not-Fat (SNF) percentage. Sudden drops in Fat or SNF can reflect ration imbalances, seasonal heat stress, breed differences, or sample handling errors and should be verified by retesting calibrated analyzer readings.
+
+[Section 3: Collection Center Handling and Cooling]
+Raw milk is highly perishable at ambient temperatures. Milk should be transported to the collection center promptly in food-grade stainless steel or aluminum cans (avoiding reactive or unclean containers). Chilling milk rapidly to 4 degrees Celsius slows bacterial multiplication and preserves acidity and methylene blue reduction time (MBRT) quality.
+
+[Section 4: Equipment Sanitization]
+After each shift, rinse milk cans, weighing bowls, and analyzer tubes with lukewarm water, scrub with approved dairy detergent, sanitize, and invert on clean racks to dry.

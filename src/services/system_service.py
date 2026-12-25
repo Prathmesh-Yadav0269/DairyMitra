@@ -25,6 +25,7 @@ from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.ai_decision_service import AIDecisionService
 from src.services.analytics_service import AnalyticsService
+from src.services.anomaly_service import AnomalyDetectionService
 from src.services.audit_service import AuditService
 from src.services.auth_service import AuthService
 from src.services.farmer_payment_service import FarmerPaymentService
@@ -38,6 +39,7 @@ from src.services.milk_collection_service import MilkCollectionService
 from src.services.milk_rate_service import MilkRateService
 from src.services.milk_sale_service import MilkSaleService
 from src.services.model_registry_service import ModelRegistryService
+from src.services.rag_service import DairyKnowledgeService
 from src.services.report_service import ReportService
 from src.services.simulation_service import SimulationService
 from src.services.user_service import UserService
@@ -93,6 +95,8 @@ class AppContainer:
     forecasting_service: ForecastingService
     simulation_service: SimulationService
     ai_decision_service: AIDecisionService
+    anomaly_service: AnomalyDetectionService
+    rag_service: DairyKnowledgeService
 
 
 def build_container(
@@ -158,6 +162,9 @@ def build_container(
         farmer_repo=farmer_repo,
         rate_service=milk_rate_service,
         audit_service=audit_service,
+        payment_repo=payment_repo,
+        feed_sale_repo=feed_sale_repo,
+        db_manager=resolved_manager,
     )
     milk_sale_service = MilkSaleService(
         sale_repo=sale_repo,
@@ -183,6 +190,7 @@ def build_container(
         movement_repo=movement_repo,
         finance_service=finance_service,
         audit_service=audit_service,
+        db_manager=resolved_manager,
     )
     feed_sale_service = FeedSaleService(
         sale_repo=feed_sale_repo,
@@ -191,6 +199,7 @@ def build_container(
         movement_repo=movement_repo,
         finance_service=finance_service,
         audit_service=audit_service,
+        db_manager=resolved_manager,
     )
     farmer_payment_service = FarmerPaymentService(
         payment_repo=payment_repo,
@@ -199,6 +208,7 @@ def build_container(
         feed_sale_repo=feed_sale_repo,
         finance_service=finance_service,
         audit_service=audit_service,
+        db_manager=resolved_manager,
     )
     report_service = ReportService(
         farmer_repo=farmer_repo,
@@ -237,6 +247,8 @@ def build_container(
         forecast_repo=forecast_repo,
         model_registry=model_registry_service,
         audit_service=audit_service,
+        min_observed_days=resolved_settings.forecast_min_observed_days,
+        max_missing_ratio=resolved_settings.forecast_max_missing_ratio,
     )
     simulation_service = SimulationService(
         collection_repo=collection_repo,
@@ -254,6 +266,17 @@ def build_container(
         finance_repo=finance_repo,
         forecast_repo=forecast_repo,
         farmer_payment_service=farmer_payment_service,
+        audit_service=audit_service,
+    )
+    anomaly_service = AnomalyDetectionService(
+        collection_repo=collection_repo,
+        feed_sale_repo=feed_sale_repo,
+        finance_repo=finance_repo,
+        model_registry=model_registry_service,
+        audit_service=audit_service,
+    )
+    rag_service = DairyKnowledgeService(
+        settings=resolved_settings,
         audit_service=audit_service,
     )
     return AppContainer(
@@ -279,4 +302,6 @@ def build_container(
         forecasting_service=forecasting_service,
         simulation_service=simulation_service,
         ai_decision_service=ai_decision_service,
+        anomaly_service=anomaly_service,
+        rag_service=rag_service,
     )

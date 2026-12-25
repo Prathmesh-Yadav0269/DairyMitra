@@ -1,0 +1,140 @@
+{
+  "audit_date": "2026-12-25",
+  "mode": "READ_ONLY_AUDIT_PROMPT_1",
+  "project_root": "E:\\dairymitra sakshi\\dairymitra",
+  "git_state": {
+    "branch": "main",
+    "head": "f8f4906df6f4d16df4e2ed68b1f65808246e1057",
+    "origin_remote": "https://github.com/Sakshii0204/Dairymitra.git",
+    "target_remote": "https://github.com/Prathmesh-Yadav0269/DairyMitra.git",
+    "target_remote_exists": true,
+    "target_remote_default_branch": "main",
+    "target_remote_head": "ce986398128c90e2a67a1902f13491e612f2b38d",
+    "target_remote_branch_count": 14,
+    "dirty_total": 83,
+    "staged": 0,
+    "unstaged_modified": 57,
+    "untracked": 26,
+    "license_exists": false,
+    "env_gitignored": true,
+    "tracked_env_files": 0
+  },
+  "environment": {
+    "python": "3.11.0",
+    "streamlit": "1.53.0",
+    "pymongo": "4.17.0",
+    "mongodb_server": "8.2.3",
+    "google_genai": "1.75.0",
+    "disk_c_free_gb": 3.83,
+    "disk_e_free_gb": 71.55,
+    "host_mongodb_service": "Stopped",
+    "host_mongodb_auth_enabled": false,
+    "host_mongodb_replica_set": false,
+    "host_streamlit_8501_running": false
+  },
+  "suites": {
+    "pytest": {
+      "status": "FAIL",
+      "collected": 112,
+      "passed": 111,
+      "failed": 1,
+      "skipped": 0,
+      "duration_seconds": 71.85,
+      "failures": [
+        {
+          "test": "tests/test_ui_redesign_pages.py::test_home_page_system_health_states",
+          "line": 146,
+          "severity": "MEDIUM",
+          "root_cause": "Settings loads .env GEMINI_PRIMARY_MODEL=gemini-3.5-flash-lite over test arg gemini_model='gemini-2.5-flash'"
+        }
+      ]
+    },
+    "isolated_mongodb_rs0_and_standalone": {
+      "status": "PASS",
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "checks": {
+        "rs0_supports_transactions": "PASS",
+        "session_validate_and_logout_invalidate": "PASS",
+        "lockout_after_5_failures": "PASS",
+        "viewer_blocked_admin_create": "PASS",
+        "unique_farmer_code_enforced": "PASS",
+        "feed_purchase_acid_rollback": "PASS",
+        "feed_sale_acid_rollback": "PASS",
+        "50_entry_decimal_rounding_reconcile": "PASS",
+        "concurrent_payout_write_skew": "PASS",
+        "ml_28d_train_forecast_and_timing": "PASS",
+        "bson_backup_restore_fidelity": "PASS",
+        "mongodb_reconnect_after_close": "PASS",
+        "standalone_compensation_on_finance_failure": "PASS"
+      },
+      "performance_ms": {
+        "streamlit_cold_startup_ms": 4156,
+        "50_milk_collections_ms": 1543.3,
+        "farmer_balance_query_ms": 21.3,
+        "concurrent_payout_race_ms": 87.9,
+        "ml_train_forecast_ms": 866.2
+      }
+    },
+    "playwright_e2e": {
+      "status": "FAIL",
+      "passed": 13,
+      "failed": 2,
+      "skipped": 0,
+      "console_errors": 0,
+      "pages_loaded_zero_exceptions": 21,
+      "rbac_roles_verified": 5,
+      "failures": [
+        {
+          "test": "HOME_mr_localized_full",
+          "severity": "LOW",
+          "root_cause": "PowerShell empty env var unset caused Settings to load .env GEMINI_PRIMARY_MODEL"
+        },
+        {
+          "test": "HOME_hi_localized_full",
+          "severity": "LOW",
+          "root_cause": "PowerShell empty env var unset caused Settings to load .env GEMINI_PRIMARY_MODEL"
+        }
+      ]
+    },
+    "security": {
+      "pip_check": "PASS",
+      "static_secret_scan": {
+        "status": "PASS",
+        "files_scanned": 139,
+        "real_secret_hits": 0,
+        "synthetic_test_fixture_hits": 6
+      },
+      "git_history_secret_scan": {
+        "status": "PASS",
+        "hits": 0
+      },
+      "dangerous_sinks_scan": {
+        "status": "PASS",
+        "hits": 0
+      },
+      "pip_audit": "BLOCKED",
+      "bandit": "BLOCKED",
+      "safety": "BLOCKED",
+      "ruff": "BLOCKED"
+    },
+    "blocked_or_not_tested": {
+      "host_27017_dairymitra_db_live_check": "BLOCKED",
+      "host_27017_dairymitra_demo_db_prathmesh_lock": "BLOCKED",
+      "host_8501_streamlit_health": "BLOCKED",
+      "live_gemini_generation_retest": "NOT TESTED",
+      "physical_mobile_device": "NOT TESTED"
+    }
+  },
+  "github_blockers": [
+    "GH-01: origin points to Sakshii0204/Dairymitra.git instead of Prathmesh-Yadav0269/DairyMitra",
+    "GH-02: Prathmesh-Yadav0269/DairyMitra already exists with 14 branches and unrelated main history (ce986398)",
+    "GH-03: pytest failure in tests/test_ui_redesign_pages.py::test_home_page_system_health_states due to .env leakage",
+    "GH-04: hardcoded local Windows paths in README.md and docs/FINAL_ACCEPTANCE_REPORT.md",
+    "GH-05: missing LICENSE file",
+    "GH-06: untracked 1.1 MB DairyMitra Smart Dairy Logo.png at repo root",
+    "GH-07: verify intended Git author email typo (gmmail.com vs gmail.com)",
+    "GH-08: 83 uncommitted changes and doc owner/attribution alignment"
+  ]
+}

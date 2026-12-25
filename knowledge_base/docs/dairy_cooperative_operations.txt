@@ -1,0 +1,10 @@
+# Dairy Cooperative Operations and Financial Management
+
+[Section 1: Transparent Milk Collection and Pricing]
+Dairy cooperative societies record each farmer's shift-wise collection (morning and evening), milk type (cow or buffalo), quantity in liters, fat percentage, and SNF percentage. Transparent rate charts (formula-based or slab-based) ensure fair farmer payouts and auditable records.
+
+[Section 2: Feed Inventory and Farmer Advances]
+Cooperatives often supply cattle feed and mineral mixtures to member farmers on cash or credit terms. Maintaining accurate stock movements (purchases, sales, adjustments) prevents stockouts during peak dry-season demand and links credit feed sales cleanly to farmer net-dues settlements.
+
+[Section 3: Cash, Bank, and Working Capital Discipline]
+Separating cash and bank ledgers, reconciling milk sales receivables against farmer payout cycles, and monitoring operating expenses (chilling power, transport, testing consumables) protect cooperative liquidity and prevent unexpected cashflow shortfalls.

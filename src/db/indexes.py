@@ -205,6 +205,12 @@ def ensure_phase2_indexes(db: Database) -> dict[str, list[str]]:
                 unique=True,
             ),
             IndexModel(
+                [("idempotency_key", ASCENDING)],
+                name="uq_milk_collections_idempotency",
+                unique=True,
+                partialFilterExpression={"idempotency_key": {"$type": "string"}},
+            ),
+            IndexModel(
                 [("farmer_id", ASCENDING), ("collection_datetime", DESCENDING)],
                 name="idx_milk_coll_farmer_dt",
             ),
@@ -223,6 +229,12 @@ def ensure_phase2_indexes(db: Database) -> dict[str, list[str]]:
                 [("sale_ref", ASCENDING)],
                 name="uq_milk_sales_ref",
                 unique=True,
+            ),
+            IndexModel(
+                [("idempotency_key", ASCENDING)],
+                name="uq_milk_sales_idempotency",
+                unique=True,
+                partialFilterExpression={"idempotency_key": {"$type": "string"}},
             ),
             IndexModel(
                 [("sale_date", DESCENDING), ("milk_type", ASCENDING)],

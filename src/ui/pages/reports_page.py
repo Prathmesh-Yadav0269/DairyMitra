@@ -7,6 +7,7 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import render_page_header
 from src.ui.layout import render_safe_error
 
 
@@ -21,7 +22,7 @@ def render_reports_page(
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("reports_heading", lang))
+    render_page_header(t("reports_heading", lang), subtitle="Date-range cooperative intake, sales, and payout summaries.", icon="📋")
 
     c1, c2 = st.columns(2)
     with c1:

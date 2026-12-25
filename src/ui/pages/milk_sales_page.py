@@ -7,7 +7,9 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import render_page_header
 from src.ui.layout import render_safe_error
+from src.ui.session_state import get_or_create_form_idempotency_key, rotate_form_idempotency_key
 
 _MILK_TYPES = ["COW", "BUFFALO", "MIXED"]
 _BUYER_TYPES = ["RETAIL", "BULK", "UNION", "OTHER"]
@@ -24,7 +26,7 @@ def render_milk_sales_page(
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("milk_sales_heading", lang))
+    render_page_header(t("milk_sales_heading", lang), subtitle="Record and audit wholesale/retail milk sales.", icon="🚚")
     st.info(t("sales_distinct_notice", lang))
 
     can_create = has_permission(verified, Permission.MILK_SALES_CREATE)
@@ -37,7 +39,7 @@ def render_milk_sales_page(
 
     if can_create:
         with tabs[idx]:
-            with st.form("milk_sale_form", clear_on_submit=True):
+            with st.form("milk_sale_form", clear_on_submit=False):
                 c1, c2 = st.columns(2)
                 with c1:
                     milk_type = st.selectbox(t("milk_type", lang), options=_MILK_TYPES)
@@ -65,6 +67,7 @@ def render_milk_sales_page(
                 submitted = st.form_submit_button(t("new_sale", lang))
 
             if submitted:
+                idem_key = get_or_create_form_idempotency_key("milk_sale_form")
                 try:
                     created = container.milk_sale_service.record_sale(
                         verified,
@@ -76,7 +79,9 @@ def render_milk_sales_page(
                         buyer_contact=buyer_contact or None,
                         sale_datetime=sale_date,
                         notes=notes or None,
+                        idempotency_key=idem_key,
                     )
+                    rotate_form_idempotency_key("milk_sale_form")
                     st.success(
                         f"{created['sale_ref']} | {created['quantity_liters']} L @ {created['sale_rate_per_liter']} = {created['total_amount']}"
                     )

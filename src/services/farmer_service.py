@@ -34,6 +34,8 @@ def to_public_farmer(doc: dict[str, Any]) -> dict[str, Any]:
         "milk_types_supplied": list(doc.get("milk_types_supplied", [])),
         "notes": doc.get("notes") or "",
         "is_active": bool(doc.get("is_active", False)),
+        "is_demo": bool(doc.get("is_demo", False)),
+        "demo_batch_id": doc.get("demo_batch_id"),
         "created_at": doc.get("created_at"),
         "updated_at": doc.get("updated_at"),
     }
@@ -186,6 +188,64 @@ class FarmerService:
             skip=bounded_skip,
         )
         return [to_public_farmer(doc) for doc in docs]
+
+    def count_farmers(
+        self,
+        actor: ActorContext | None,
+        *,
+        query_text: str | None = None,
+        village: str | None = None,
+        is_active: bool | None = None,
+        milk_type: str | None = None,
+    ) -> int:
+        """Exact count of matching farmers without pagination cap (DEC-07)."""
+        authorize(actor, Permission.FARMERS_READ, audit_service=self._audit, module="farmers")
+        clean_active = validate_bool(is_active, "is_active") if is_active is not None else None
+        clean_milk = validate_milk_type(milk_type) if milk_type else None
+        return self._farmers.count(
+            query_text=query_text,
+            village=village,
+            is_active=clean_active,
+            milk_type=clean_milk,
+        )
+
+    def search_farmers_paginated(
+        self,
+        actor: ActorContext | None,
+        *,
+        query_text: str | None = None,
+        village: str | None = None,
+        is_active: bool | None = None,
+        milk_type: str | None = None,
+        limit: int = 100,
+        skip: int = 0,
+    ) -> dict[str, Any]:
+        """Paginated farmer search with exact total_count metadata (DEC-07)."""
+        bounded_limit = max(1, min(int(limit), 200))
+        bounded_skip = max(0, int(skip))
+        items = self.search_farmers(
+            actor,
+            query_text=query_text,
+            village=village,
+            is_active=is_active,
+            milk_type=milk_type,
+            limit=bounded_limit,
+            skip=bounded_skip,
+        )
+        total = self.count_farmers(
+            actor,
+            query_text=query_text,
+            village=village,
+            is_active=is_active,
+            milk_type=milk_type,
+        )
+        return {
+            "items": items,
+            "total_count": total,
+            "skip": bounded_skip,
+            "limit": bounded_limit,
+            "has_more": (bounded_skip + len(items)) < total,
+        }
 
     def update_farmer(
         self,

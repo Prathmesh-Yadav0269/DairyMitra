@@ -12,6 +12,7 @@ from src.core.exceptions import ConflictError, ValidationError
 from src.core.validators import (
     require_non_empty_str,
     validate_bool,
+    validate_code,
     validate_decimal_range,
     validate_milk_type,
     validate_rate_per_liter,
@@ -83,7 +84,7 @@ class MilkRateService:
             audit_service=self._audit,
             module="milk_rates",
         )
-        clean_code = require_non_empty_str(config_code, "config_code", min_len=2, max_len=40).upper()
+        clean_code = validate_code(config_code, "config_code")
         clean_milk = validate_milk_type(milk_type)
         clean_base = validate_decimal_range(
             base_rate,
@@ -177,7 +178,7 @@ class MilkRateService:
             audit_service=self._audit,
             module="milk_rates",
         )
-        clean_code = require_non_empty_str(config_code, "config_code", min_len=2, max_len=40).upper()
+        clean_code = validate_code(config_code, "config_code")
         clean_milk = validate_milk_type(milk_type)
         clean_active = validate_bool(activate, "activate")
         clean_eff = (

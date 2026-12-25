@@ -35,6 +35,9 @@ class MongoDatabaseManager:
                         self._settings.mongodb_uri,
                         connectTimeoutMS=self._settings.mongodb_connect_timeout_ms,
                         serverSelectionTimeoutMS=self._settings.mongodb_server_selection_timeout_ms,
+                        socketTimeoutMS=self._settings.mongodb_socket_timeout_ms,
+                        maxPoolSize=self._settings.mongodb_max_pool_size,
+                        retryWrites=True,
                         tz_aware=True,
                     )
                 except Exception as exc:
@@ -47,9 +50,9 @@ class MongoDatabaseManager:
             return self._client
 
     def get_database(self) -> Database:
-        """Return configured MongoDB database handle."""
+        """Return configured MongoDB database handle (honors demo_mode isolation)."""
         client = self.get_client()
-        return client[self._settings.mongodb_db_name]
+        return client[self._settings.effective_db_name]
 
     def ping(self) -> dict[str, Any]:
         """Verify active MongoDB connectivity and return safe health metadata."""
@@ -60,7 +63,7 @@ class MongoDatabaseManager:
                 raise DatabaseError("Database health check returned an unexpected response.")
             return {
                 "status": "healthy",
-                "database": self._settings.mongodb_db_name,
+                "database": self._settings.effective_db_name,
             }
         except DatabaseError:
             raise
@@ -77,6 +80,17 @@ class MongoDatabaseManager:
             self.ping()
             return True
         except DatabaseError:
+            return False
+
+    def supports_transactions(self) -> bool:
+        """Return True if connected MongoDB deployment supports multi-document transactions."""
+        client = self.get_client()
+        if not hasattr(client, "start_session"):
+            return False
+        try:
+            hello = client.admin.command("hello")
+            return bool(hello.get("setName") or hello.get("msg") == "isdbgrid")
+        except Exception:
             return False
 
     def close(self) -> None:

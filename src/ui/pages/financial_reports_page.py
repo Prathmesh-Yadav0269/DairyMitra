@@ -7,6 +7,7 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import format_inr, humanize_rows, render_page_header
 from src.ui.layout import render_safe_error
 
 
@@ -23,7 +24,7 @@ def render_financial_reports_page(
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("financial_reports_heading", lang))
+    render_page_header(t("financial_reports_heading", lang), subtitle="Cash/bank summaries, feed stock valuation, and payables reports.", icon="💹")
 
     c1, c2 = st.columns(2)
     with c1:
@@ -50,31 +51,42 @@ def render_financial_reports_page(
     pay = report["farmer_payments"]
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric(t("total_income", lang), fin["total_income"])
-    m2.metric(t("total_expense", lang), fin["total_expense"])
-    m3.metric(t("net_balance", lang), fin["net_balance"])
-    m4.metric(t("stock_value", lang), inv["total_valuation"])
+    m1.metric(t("total_income", lang), format_inr(fin["total_income"], decimals=2))
+    m2.metric(t("total_expense", lang), format_inr(fin["total_expense"], decimals=2))
+    m3.metric(t("net_balance", lang), format_inr(fin["net_balance"], decimals=2))
+    m4.metric(t("stock_value", lang), format_inr(inv["total_valuation"], decimals=2))
 
     m5, m6, m7, m8 = st.columns(4)
-    m5.metric("Feed Purchases Total", pur["total_amount"])
-    m6.metric("Feed Sales Total", fs["total_amount"])
-    m7.metric("Farmer Payments Paid", pay["total_paid"])
-    m8.metric("Outstanding Payables", pay["total_outstanding_payables"])
+    m5.metric("Feed Purchases Total", format_inr(pur["total_amount"], decimals=2))
+    m6.metric("Feed Sales Total", format_inr(fs["total_amount"], decimals=2))
+    m7.metric("Farmer Payments Paid", format_inr(pay["total_paid"], decimals=2))
+    m8.metric("Outstanding Payables", format_inr(pay["total_outstanding_payables"], decimals=2))
 
     st.subheader(t("low_stock_alert", lang))
     if inv["low_stock_items"]:
-        st.dataframe(inv["low_stock_items"], use_container_width=True, hide_index=True)
+        st.dataframe(humanize_rows(inv["low_stock_items"]), use_container_width=True, hide_index=True)
     else:
         st.info("No low-stock items.")
 
     st.subheader("Income & Expense by Category")
     if fin["by_category"]:
-        st.dataframe(fin["by_category"], use_container_width=True, hide_index=True)
+        st.dataframe(humanize_rows(fin["by_category"]), use_container_width=True, hide_index=True)
     else:
         st.info(t("no_records", lang))
 
     st.subheader("Farmer Outstanding Balances")
     if pay["outstanding_farmers"]:
-        st.dataframe(pay["outstanding_farmers"], use_container_width=True, hide_index=True)
+        bal_rows = [
+            {
+                "Farmer Code": b.get("farmer_code", ""),
+                "Farmer Name": b.get("farmer_name", ""),
+                "Milk Earnings (₹)": b.get("gross_milk_earnings", 0.0),
+                "Feed Credit (₹)": b.get("feed_credit_dues", 0.0),
+                "Paid (₹)": b.get("total_payments_made", 0.0),
+                "Net Payable (₹)": b.get("net_payable_balance", 0.0),
+            }
+            for b in pay["outstanding_farmers"]
+        ]
+        st.dataframe(bal_rows, use_container_width=True, hide_index=True)
     else:
         st.info("No outstanding farmer balances.")

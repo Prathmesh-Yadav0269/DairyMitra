@@ -1,0 +1,60 @@
+{
+  "corpus_name": "DairyMitra Trusted Dairy Knowledge Base",
+  "version": "1.0.0",
+  "documents": [
+    {
+      "filename": "dairy_nutrition_and_fodder.txt",
+      "title": "Dairy Animal Nutrition and Fodder Management",
+      "author_institution": "DairyMitra Curated Extension Reference (Educational Summary)",
+      "source_origin": "local://knowledge_base/docs/dairy_nutrition_and_fodder.txt",
+      "publication_date": "2026-12-18",
+      "category": "nutrition_and_fodder",
+      "language": "en"
+    },
+    {
+      "filename": "milk_hygiene_quality_storage.txt",
+      "title": "Milk Hygiene, Quality Testing, and Cold-Chain Storage",
+      "author_institution": "DairyMitra Curated Extension Reference (Educational Summary)",
+      "source_origin": "local://knowledge_base/docs/milk_hygiene_quality_storage.txt",
+      "publication_date": "2026-12-18",
+      "category": "milk_hygiene_and_quality",
+      "language": "en"
+    },
+    {
+      "filename": "animal_health_awareness.txt",
+      "title": "Dairy Animal Health Awareness and Preventive Care",
+      "author_institution": "DairyMitra Curated Extension Reference (Educational Summary)",
+      "source_origin": "local://knowledge_base/docs/animal_health_awareness.txt",
+      "publication_date": "2026-12-18",
+      "category": "animal_health_awareness",
+      "language": "en"
+    },
+    {
+      "filename": "dairy_cooperative_operations.txt",
+      "title": "Dairy Cooperative Operations and Financial Management",
+      "author_institution": "DairyMitra Curated Extension Reference (Educational Summary)",
+      "source_origin": "local://knowledge_base/docs/dairy_cooperative_operations.txt",
+      "publication_date": "2026-12-18",
+      "category": "cooperative_operations_and_finance",
+      "language": "en"
+    },
+    {
+      "filename": "dairy_extension_hi.txt",
+      "title": "स्वच्छ दुग्ध उत्पादन और डेयरी पोषण (हिंदी संदर्भ)",
+      "author_institution": "DairyMitra Curated Extension Reference (Hindi)",
+      "source_origin": "local://knowledge_base/docs/dairy_extension_hi.txt",
+      "publication_date": "2026-12-18",
+      "category": "hygiene_nutrition_health",
+      "language": "hi"
+    },
+    {
+      "filename": "dairy_extension_mr.txt",
+      "title": "स्वच्छ दूध उत्पादन आणि डेअरी पशुआहार (मराठी संदर्भ)",
+      "author_institution": "DairyMitra Curated Extension Reference (Marathi)",
+      "source_origin": "local://knowledge_base/docs/dairy_extension_mr.txt",
+      "publication_date": "2026-12-18",
+      "category": "hygiene_nutrition_health",
+      "language": "mr"
+    }
+  ]
+}

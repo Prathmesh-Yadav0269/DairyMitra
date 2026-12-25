@@ -8,6 +8,7 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import render_empty_state, render_page_header, style_plotly_figure
 from src.ui.layout import render_safe_error
 
 
@@ -21,7 +22,13 @@ def render_analytics_dashboard_page(
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("analytics_heading", lang))
+    render_page_header(
+        t("analytics_heading", lang),
+        subtitle="Historical cooperative performance across milk intake, quality, feed, and finance.",
+        badge="Actual Records Only",
+        badge_tone="success",
+        icon="📊",
+    )
 
     f1, f2, f3, f4 = st.columns(4)
     with f1:
@@ -89,7 +96,7 @@ def render_analytics_dashboard_page(
                 markers=True,
                 title="Milk Collection Volume Trend (Actual)",
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(style_plotly_figure(fig), use_container_width=True)
             fig_q = px.line(
                 data["collection_trends"],
                 x="period",
@@ -97,7 +104,7 @@ def render_analytics_dashboard_page(
                 markers=True,
                 title="FAT% and SNF% Quality Trend",
             )
-            st.plotly_chart(fig_q, use_container_width=True)
+            st.plotly_chart(style_plotly_figure(fig_q), use_container_width=True)
         c_left, c_right = st.columns(2)
         with c_left:
             st.subheader(t("shift_comparison", lang))
@@ -113,7 +120,7 @@ def render_analytics_dashboard_page(
                 y="liters",
                 title="Milk Sales Volume Trend (Actual)",
             )
-            st.plotly_chart(fig_ms, use_container_width=True)
+            st.plotly_chart(style_plotly_figure(fig_ms), use_container_width=True)
 
     with tabs[1]:
         st.subheader(t("farmer_production", lang))
@@ -142,8 +149,17 @@ def render_analytics_dashboard_page(
                 barmode="group",
                 title="Income vs Expense Trend",
             )
-            st.plotly_chart(fig_fin, use_container_width=True)
+            st.plotly_chart(style_plotly_figure(fig_fin), use_container_width=True)
             st.dataframe(data["financial_trends"], use_container_width=True, hide_index=True)
         if data["payment_trends"]:
             st.subheader("Farmer Payment Trends")
             st.dataframe(data["payment_trends"], use_container_width=True, hide_index=True)
+
+    if st.button("Generate AI Analytics Summary", key="explain_analytics_btn"):
+        summary_res = container.rag_service.summarize_operational_result(
+            verified,
+            kind="analytics",
+            payload=data,
+            preferred_language=lang,
+        )
+        st.info(summary_res["summary"])

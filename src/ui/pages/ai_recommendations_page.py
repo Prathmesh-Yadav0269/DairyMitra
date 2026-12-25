@@ -7,6 +7,7 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import render_page_header
 from src.ui.layout import render_safe_error
 
 
@@ -20,7 +21,7 @@ def render_ai_recommendations_page(
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("ai_heading", lang))
+    render_page_header(t("ai_heading", lang), subtitle="Evidence-backed operational alerts requiring human approval.", badge="Advisory Only", badge_tone="warning", icon="💡")
     st.info(t("ai_advisory_notice", lang))
 
     try:

@@ -164,44 +164,76 @@ class ReportService:
         clean_start, clean_end = _validate_date_range(start_date, end_date)
         clean_milk = validate_milk_type(milk_type) if milk_type else None
 
-        raw_records = self._collections.search(
+        agg_date = self._collections.aggregate_grouped(
+            group_id="$collection_date",
             milk_type=clean_milk,
             start_date=clean_start,
             end_date=clean_end,
-            limit=5000,
+            include_voided_count=True,
         )
-        active = [r for r in raw_records if r.get("status") != "VOIDED"]
+        agg_type = self._collections.aggregate_grouped(
+            group_id="$milk_type",
+            milk_type=clean_milk,
+            start_date=clean_start,
+            end_date=clean_end,
+        )
+        agg_farmer = self._collections.aggregate_grouped(
+            group_id={
+                "farmer_id": "$farmer_id",
+                "farmer_code": "$farmer_code",
+                "farmer_name": "$farmer_name",
+            },
+            milk_type=clean_milk,
+            start_date=clean_start,
+            end_date=clean_end,
+        )
 
-        by_date: dict[str, list[dict[str, Any]]] = defaultdict(list)
-        by_type: dict[str, list[dict[str, Any]]] = defaultdict(list)
-        by_farmer: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+        def _row_to_coll_metrics(r: dict[str, Any]) -> dict[str, Any]:
+            liters = Decimal(str(r["total_liters"]))
+            amt = Decimal(str(r["total_amount"]))
+            w_fat = Decimal(str(r["w_fat"]))
+            w_snf = Decimal(str(r["w_snf"]))
+            return {
+                "entries": int(r["entries"]),
+                "total_quantity_liters": float(round_currency(liters)),
+                "total_amount": float(round_currency(amt)),
+                "weighted_avg_fat": float(round_currency(w_fat / liters)) if liters > 0 else 0.0,
+                "weighted_avg_snf": float(round_currency(w_snf / liters)) if liters > 0 else 0.0,
+            }
 
-        for rec in active:
-            by_date[rec["collection_date"]].append(rec)
-            by_type[rec["milk_type"]].append(rec)
-            by_farmer[(str(rec["farmer_id"]), rec["farmer_code"], rec["farmer_name"])].append(rec)
+        tot_entries = sum(int(r["entries"]) for r in agg_date["rows"])
+        tot_liters = sum((Decimal(str(r["total_liters"])) for r in agg_date["rows"]), Decimal("0.00"))
+        tot_amount = sum((Decimal(str(r["total_amount"])) for r in agg_date["rows"]), Decimal("0.00"))
+        tot_w_fat = sum((Decimal(str(r["w_fat"])) for r in agg_date["rows"]), Decimal("0.00"))
+        tot_w_snf = sum((Decimal(str(r["w_snf"])) for r in agg_date["rows"]), Decimal("0.00"))
+
+        overall = {
+            "entries": tot_entries,
+            "total_quantity_liters": float(round_currency(tot_liters)),
+            "total_amount": float(round_currency(tot_amount)),
+            "weighted_avg_fat": float(round_currency(tot_w_fat / tot_liters)) if tot_liters > 0 else 0.0,
+            "weighted_avg_snf": float(round_currency(tot_w_snf / tot_liters)) if tot_liters > 0 else 0.0,
+        }
 
         return {
-            "overall": _aggregate_collection_group(active),
-            "voided_count": len(raw_records) - len(active),
+            "overall": overall,
+            "voided_count": int(agg_date.get("voided_count", 0)),
             "daily": [
-                {"collection_date": dt, **_aggregate_collection_group(items)}
-                for dt, items in sorted(by_date.items(), reverse=True)
+                {"collection_date": r["_id"], **_row_to_coll_metrics(r)}
+                for r in sorted(agg_date["rows"], key=lambda x: x["_id"], reverse=True)
             ],
             "by_milk_type": [
-                {"milk_type": m_type, **_aggregate_collection_group(items)}
-                for m_type, items in sorted(by_type.items())
+                {"milk_type": r["_id"], **_row_to_coll_metrics(r)}
+                for r in sorted(agg_type["rows"], key=lambda x: x["_id"])
             ],
             "by_farmer": [
                 {
-                    "farmer_id": fid,
-                    "farmer_code": fcode,
-                    "farmer_name": fname,
-                    **_aggregate_collection_group(items),
+                    "farmer_id": str(r["_id"]["farmer_id"]),
+                    "farmer_code": r["_id"]["farmer_code"],
+                    "farmer_name": r["_id"]["farmer_name"],
+                    **_row_to_coll_metrics(r),
                 }
-                for (fid, fcode, fname), items in sorted(
-                    by_farmer.items(), key=lambda entry: entry[0][1]
-                )
+                for r in sorted(agg_farmer["rows"], key=lambda x: x["_id"]["farmer_code"])
             ],
         }
 
@@ -219,30 +251,49 @@ class ReportService:
         clean_start, clean_end = _validate_date_range(start_date, end_date)
         clean_milk = validate_milk_type(milk_type) if milk_type else None
 
-        raw_sales = self._sales.search(
+        agg_date = self._sales.aggregate_grouped(
+            group_id="$sale_date",
             milk_type=clean_milk,
             start_date=clean_start,
             end_date=clean_end,
-            limit=5000,
+            include_cancelled_count=True,
         )
-        active = [r for r in raw_sales if r.get("status") != "CANCELLED"]
+        agg_type = self._sales.aggregate_grouped(
+            group_id="$milk_type",
+            milk_type=clean_milk,
+            start_date=clean_start,
+            end_date=clean_end,
+        )
 
-        by_date: dict[str, list[dict[str, Any]]] = defaultdict(list)
-        by_type: dict[str, list[dict[str, Any]]] = defaultdict(list)
-        for rec in active:
-            by_date[rec["sale_date"]].append(rec)
-            by_type[rec["milk_type"]].append(rec)
+        def _row_to_sale_metrics(r: dict[str, Any]) -> dict[str, Any]:
+            liters = Decimal(str(r["total_liters"]))
+            amt = Decimal(str(r["total_amount"]))
+            return {
+                "entries": int(r["entries"]),
+                "total_quantity_liters": float(round_currency(liters)),
+                "total_amount": float(round_currency(amt)),
+                "weighted_avg_rate": float(round_currency(amt / liters)) if liters > 0 else 0.0,
+            }
+
+        tot_entries = sum(int(r["entries"]) for r in agg_date["rows"])
+        tot_liters = sum((Decimal(str(r["total_liters"])) for r in agg_date["rows"]), Decimal("0.00"))
+        tot_amount = sum((Decimal(str(r["total_amount"])) for r in agg_date["rows"]), Decimal("0.00"))
 
         return {
-            "overall": _aggregate_sales_group(active),
-            "cancelled_count": len(raw_sales) - len(active),
+            "overall": {
+                "entries": tot_entries,
+                "total_quantity_liters": float(round_currency(tot_liters)),
+                "total_amount": float(round_currency(tot_amount)),
+                "weighted_avg_rate": float(round_currency(tot_amount / tot_liters)) if tot_liters > 0 else 0.0,
+            },
+            "cancelled_count": int(agg_date.get("cancelled_count", 0)),
             "daily": [
-                {"sale_date": dt, **_aggregate_sales_group(items)}
-                for dt, items in sorted(by_date.items(), reverse=True)
+                {"sale_date": r["_id"], **_row_to_sale_metrics(r)}
+                for r in sorted(agg_date["rows"], key=lambda x: x["_id"], reverse=True)
             ],
             "by_milk_type": [
-                {"milk_type": m_type, **_aggregate_sales_group(items)}
-                for m_type, items in sorted(by_type.items())
+                {"milk_type": r["_id"], **_row_to_sale_metrics(r)}
+                for r in sorted(agg_type["rows"], key=lambda x: x["_id"])
             ],
         }
 
@@ -281,15 +332,14 @@ class ReportService:
         assert self._inventory is not None
 
         clean_cat = validate_inventory_category(category) if category else None
-        docs = self._inventory.search(category=clean_cat, limit=1000)
-        items = [to_public_item(doc) for doc in docs]
+        summary = self._inventory.aggregate_summary(category=clean_cat)
+        items = [to_public_item(doc) for batch in self._inventory.iter_batched(category=clean_cat, batch_size=500) for doc in batch]
         low_stock_items = [item for item in items if item["is_low_stock"]]
-        total_val = sum((Decimal(str(i["stock_value"])) for i in items if i["is_active"]), Decimal("0.00"))
         return {
-            "total_items": len(items),
-            "active_items": sum(1 for i in items if i["is_active"]),
-            "low_stock_count": len(low_stock_items),
-            "total_valuation": float(round_currency(total_val)),
+            "total_items": summary["total_items"],
+            "active_items": summary["active_items"],
+            "low_stock_count": summary["low_stock_count"],
+            "total_valuation": float(round_currency(Decimal(str(summary["total_valuation"])))),
             "low_stock_items": low_stock_items,
             "items": low_stock_items if low_stock_only else items,
         }
@@ -306,24 +356,17 @@ class ReportService:
         assert self._feed_purchases is not None
 
         clean_start, clean_end = _validate_date_range(start_date, end_date)
+        agg = self._feed_purchases.aggregate_summary(start_date=clean_start, end_date=clean_end)
         docs = self._feed_purchases.search(start_date=clean_start, end_date=clean_end, limit=2000)
-        total_qty = sum((Decimal(str(d["quantity"])) for d in docs), Decimal("0.00"))
-        total_amt = sum((Decimal(str(d["total_amount"])) for d in docs), Decimal("0.00"))
-        paid_amt = sum(
-            (Decimal(str(d["total_amount"])) for d in docs if d.get("payment_status") == "PAID"),
-            Decimal("0.00"),
-        )
-        credit_amt = sum(
-            (Decimal(str(d["total_amount"])) for d in docs if d.get("payment_status") == "CREDIT"),
-            Decimal("0.00"),
-        )
         return {
-            "entries": len(docs),
-            "total_quantity": float(round_currency(total_qty)),
-            "total_amount": float(round_currency(total_amt)),
-            "paid_amount": float(round_currency(paid_amt)),
-            "credit_amount": float(round_currency(credit_amt)),
+            "entries": agg["entries"],
+            "total_quantity": float(round_currency(Decimal(str(agg["total_quantity"])))),
+            "total_amount": float(round_currency(Decimal(str(agg["total_amount"])))),
+            "paid_amount": float(round_currency(Decimal(str(agg["paid_amount"])))),
+            "credit_amount": float(round_currency(Decimal(str(agg["credit_amount"])))),
             "records": [to_public_purchase(d) for d in docs],
+            "records_displayed": len(docs),
+            "records_truncated": len(docs) < agg["entries"],
         }
 
     def get_feed_sales_report(
@@ -338,20 +381,19 @@ class ReportService:
         assert self._feed_sales is not None
 
         clean_start, clean_end = _validate_date_range(start_date, end_date)
+        agg = self._feed_sales.aggregate_summary(start_date=clean_start, end_date=clean_end)
         raw_docs = self._feed_sales.search(start_date=clean_start, end_date=clean_end, limit=2000)
         active = [d for d in raw_docs if d.get("status") != "CANCELLED"]
-        total_qty = sum((Decimal(str(d["quantity"])) for d in active), Decimal("0.00"))
-        total_amt = sum((Decimal(str(d["total_amount"])) for d in active), Decimal("0.00"))
-        total_paid = sum((Decimal(str(d["amount_paid"])) for d in active), Decimal("0.00"))
-        total_due = sum((Decimal(str(d["balance_due"])) for d in active), Decimal("0.00"))
         return {
-            "entries": len(active),
-            "cancelled_count": len(raw_docs) - len(active),
-            "total_quantity": float(round_currency(total_qty)),
-            "total_amount": float(round_currency(total_amt)),
-            "total_collected": float(round_currency(total_paid)),
-            "total_credit_due": float(round_currency(total_due)),
+            "entries": agg["entries"],
+            "cancelled_count": agg["cancelled_count"],
+            "total_quantity": float(round_currency(Decimal(str(agg["total_quantity"])))),
+            "total_amount": float(round_currency(Decimal(str(agg["total_amount"])))),
+            "total_collected": float(round_currency(Decimal(str(agg["total_collected"])))),
+            "total_credit_due": float(round_currency(Decimal(str(agg["total_credit_due"])))),
             "records": [to_public_feed_sale(d) for d in active],
+            "records_displayed": len(active),
+            "records_truncated": len(active) < agg["entries"],
         }
 
     def get_farmer_payments_report(
@@ -366,21 +408,23 @@ class ReportService:
         assert self._payments is not None and self._farmer_payment_service is not None
 
         clean_start, clean_end = _validate_date_range(start_date, end_date)
+        agg = self._payments.aggregate_summary(start_date=clean_start, end_date=clean_end)
         raw_docs = self._payments.search(start_date=clean_start, end_date=clean_end, limit=2000)
         active = [d for d in raw_docs if d.get("status") != "CANCELLED"]
-        total_paid = sum((Decimal(str(d["amount"])) for d in active), Decimal("0.00"))
         balances = self._farmer_payment_service.list_outstanding_balances(actor)
         total_outstanding = sum(
             (Decimal(str(b["net_payable_balance"])) for b in balances if b["net_payable_balance"] > 0),
             Decimal("0.00"),
         )
         return {
-            "entries": len(active),
-            "cancelled_count": len(raw_docs) - len(active),
-            "total_paid": float(round_currency(total_paid)),
+            "entries": agg["entries"],
+            "cancelled_count": agg["cancelled_count"],
+            "total_paid": float(round_currency(Decimal(str(agg["total_paid"])))),
             "total_outstanding_payables": float(round_currency(total_outstanding)),
             "outstanding_farmers": [b for b in balances if b["net_payable_balance"] > 0],
             "records": [to_public_payment(d) for d in active],
+            "records_displayed": len(active),
+            "records_truncated": len(active) < agg["entries"],
         }
 
     def get_financial_report(

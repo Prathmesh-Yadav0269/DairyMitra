@@ -128,3 +128,18 @@ class UserRepository(BaseRepository):
                     }
                 },
             )
+
+    def clear_lockout(self, user_id: ObjectId) -> dict[str, Any] | None:
+        now = utc_now()
+        with safe_db_operation("user_clear_lockout"):
+            return self.collection.find_one_and_update(
+                {"_id": user_id},
+                {
+                    "$set": {
+                        "failed_login_attempts": 0,
+                        "locked_until": None,
+                        "updated_at": now,
+                    }
+                },
+                return_document=ReturnDocument.AFTER,
+            )

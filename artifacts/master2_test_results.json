@@ -1,0 +1,36 @@
+{
+  "timestamp": "2026-12-25T12:16:30+05:30",
+  "release_gate_verdict": "READY_WITH_OPEN_ISSUES",
+  "production_verdict": "NOT_READY",
+  "pytest": {
+    "status": "PASS",
+    "collected": 114,
+    "passed": 114,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 35.25
+  },
+  "mongodb_rs0_and_standalone": {
+    "status": "PASS",
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0,
+    "performance_ms": {
+      "50_milk_collections_ms": 1539.5,
+      "farmer_balance_query_ms": 17.4,
+      "concurrent_payout_race_ms": 156.0,
+      "ml_train_forecast_ms": 644.2
+    }
+  },
+  "playwright_e2e": {
+    "status": "PASS",
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "startup_ms": 3839,
+    "pages_zero_exceptions": 21,
+    "rbac_roles_verified": 5,
+    "console_errors": 0,
+    "offline_toggle_used": "GEMINI_ENABLED=false"
+  }
+}

@@ -7,7 +7,9 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import humanize_rows, render_page_header
 from src.ui.layout import render_safe_error
+from src.ui.session_state import get_or_create_form_idempotency_key, rotate_form_idempotency_key
 
 _PAY_STATUSES = ["PAID", "CREDIT"]
 _PAY_METHODS = ["CASH", "BANK_TRANSFER", "UPI", "CHEQUE"]
@@ -19,7 +21,7 @@ def render_feed_purchases_page(container: AppContainer, actor: ActorContext | No
         st.error(t("no_permission", lang))
         return
 
-    st.header(t("purchases_heading", lang))
+    render_page_header(t("purchases_heading", lang), subtitle="Manage feed suppliers and incoming inventory purchases.", icon="🛒")
 
     can_purchase = has_permission(verified, Permission.FEED_PURCHASES_CREATE)
     can_manage_sup = has_permission(verified, Permission.SUPPLIERS_MANAGE)
@@ -43,7 +45,7 @@ def render_feed_purchases_page(container: AppContainer, actor: ActorContext | No
             if not suppliers or not items:
                 st.warning("Register at least one active supplier and one active inventory item first.")
             else:
-                with st.form("feed_purchase_form", clear_on_submit=True):
+                with st.form("feed_purchase_form", clear_on_submit=False):
                     c1, c2 = st.columns(2)
                     with c1:
                         sup_id = st.selectbox(
@@ -71,6 +73,7 @@ def render_feed_purchases_page(container: AppContainer, actor: ActorContext | No
                     sub = st.form_submit_button(t("record_purchase", lang))
 
                 if sub:
+                    idem_key = get_or_create_form_idempotency_key("feed_purchase_form")
                     try:
                         created = container.feed_purchase_service.record_purchase(
                             verified,
@@ -83,7 +86,9 @@ def render_feed_purchases_page(container: AppContainer, actor: ActorContext | No
                             payment_method=pay_method,
                             purchase_datetime=p_date,
                             notes=notes or None,
+                            idempotency_key=idem_key,
                         )
+                        rotate_form_idempotency_key("feed_purchase_form")
                         st.success(f"{created['purchase_ref']} | Total: {created['total_amount']}")
                         st.rerun()
                     except DairyMitraError as exc:
@@ -97,7 +102,7 @@ def render_feed_purchases_page(container: AppContainer, actor: ActorContext | No
             if not purchases:
                 st.info(t("no_records", lang))
             else:
-                st.dataframe(purchases, use_container_width=True, hide_index=True)
+                st.dataframe(humanize_rows(purchases), use_container_width=True, hide_index=True)
         except DairyMitraError as exc:
             render_safe_error(exc)
     idx += 1
@@ -131,6 +136,6 @@ def render_feed_purchases_page(container: AppContainer, actor: ActorContext | No
             if not all_sup:
                 st.info(t("no_records", lang))
             else:
-                st.dataframe(all_sup, use_container_width=True, hide_index=True)
+                st.dataframe(humanize_rows(all_sup), use_container_width=True, hide_index=True)
         except DairyMitraError as exc:
             render_safe_error(exc)

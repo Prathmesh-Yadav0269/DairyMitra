@@ -50,7 +50,7 @@ class AIDecisionService:
         recommendations: list[dict[str, Any]] = []
 
         # 1. Inventory Replenishment (Low stock + optional Feed Demand forecast)
-        inv_items = [to_public_item(d) for d in self._inventory.search(is_active=True, limit=1000)]
+        inv_items = [to_public_item(d) for batch in self._inventory.iter_batched(is_active=True, batch_size=500) for d in batch]
         low_items = [i for i in inv_items if i["is_low_stock"]]
         for item in low_items:
             shortfall = max(0.0, round(item["min_stock_level"] - item["current_stock"], 2))
@@ -77,18 +77,16 @@ class AIDecisionService:
                 }
             )
 
-        # 2. Milk Collection Pattern & Quality Shifts (recent vs prior chronological half)
-        colls = [
-            c for c in self._collections.search(limit=5000)
-            if c.get("status") != "VOIDED"
-        ]
-        if len(colls) >= 4:
-            daily_liters: dict[str, float] = defaultdict(float)
-            daily_fat_num: dict[str, float] = defaultdict(float)
-            for c in colls:
-                qty = float(c["quantity_liters"])
-                daily_liters[c["collection_date"]] += qty
-                daily_fat_num[c["collection_date"]] += qty * float(c["fat_percent"])
+        # 2. Milk Collection Pattern & Quality Shifts (recent vs prior chronological half via aggregation)
+        daily_agg = self._collections.aggregate_grouped(group_id="$collection_date")
+        total_coll_entries = sum(int(r["entries"]) for r in daily_agg["rows"])
+        if total_coll_entries >= 4:
+            daily_liters: dict[str, float] = {}
+            daily_fat_num: dict[str, float] = {}
+            for r in daily_agg["rows"]:
+                dt = r["_id"]
+                daily_liters[dt] = float(r["total_liters"])
+                daily_fat_num[dt] = float(r["w_fat"])
 
             sorted_days = sorted(daily_liters.keys())
             if len(sorted_days) >= 4:
@@ -145,13 +143,22 @@ class AIDecisionService:
                         }
                     )
 
-        # 3. Farmer-level Supply Drop Alerts (>= 25% drop when farmer has >= 4 days)
-        farmer_daily: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+        # 3. Farmer-level Supply Drop Alerts (>= 25% drop when farmer has >= 4 days via aggregation)
+        farmer_day_agg = self._collections.aggregate_grouped(
+            group_id={
+                "farmer_id": "$farmer_id",
+                "farmer_code": "$farmer_code",
+                "farmer_name": "$farmer_name",
+                "collection_date": "$collection_date",
+            }
+        )
+        farmer_daily: dict[str, dict[str, float]] = defaultdict(dict)
         farmer_meta: dict[str, tuple[str, str]] = {}
-        for c in colls:
-            fid = str(c["farmer_id"])
-            farmer_daily[fid][c["collection_date"]] += float(c["quantity_liters"])
-            farmer_meta[fid] = (c["farmer_code"], c["farmer_name"])
+        for r in farmer_day_agg["rows"]:
+            gid = r["_id"]
+            fid = str(gid["farmer_id"])
+            farmer_daily[fid][gid["collection_date"]] = float(r["total_liters"])
+            farmer_meta[fid] = (gid["farmer_code"], gid["farmer_name"])
 
         for fid, dmap in farmer_daily.items():
             fdays = sorted(dmap.keys())
@@ -180,16 +187,23 @@ class AIDecisionService:
                         }
                     )
 
-        # 4. Financial Anomaly / Liquidity Check
-        fin_txs = [t for t in self._finance.search(limit=5000) if t.get("status") != "CANCELLED"]
-        total_inc = sum((Decimal(str(t["amount"])) for t in fin_txs if t["tx_type"] == "INCOME"), Decimal("0.00"))
-        total_exp = sum((Decimal(str(t["amount"])) for t in fin_txs if t["tx_type"] == "EXPENSE"), Decimal("0.00"))
+        # 4. Financial Anomaly / Liquidity Check (exact aggregation, no 5,000 cap)
+        fin_agg = self._finance.aggregate_grouped()
+        fin_active_count = sum(int(r["count"]) for r in fin_agg["rows"])
+        total_inc = sum(
+            (Decimal(str(r["total_amount"])) for r in fin_agg["rows"] if r["_id"]["tx_type"] == "INCOME"),
+            Decimal("0.00"),
+        )
+        total_exp = sum(
+            (Decimal(str(r["total_amount"])) for r in fin_agg["rows"] if r["_id"]["tx_type"] == "EXPENSE"),
+            Decimal("0.00"),
+        )
         net_bal = round_currency(total_inc - total_exp)
 
         balances = self._payment_service.list_outstanding_balances(actor, only_with_dues=True)
         total_dues = sum((Decimal(str(b["net_payable_balance"])) for b in balances), Decimal("0.00"))
 
-        if fin_txs and net_bal < 0:
+        if fin_active_count > 0 and net_bal < 0:
             recommendations.append(
                 {
                     "category": "FINANCIAL_ANOMALY",
@@ -251,7 +265,7 @@ class AIDecisionService:
         return {
             "advisory_only": True,
             "auto_execution_enabled": False,
-            "data_status": "SUFFICIENT" if (colls or inv_items or fin_txs) else "INSUFFICIENT_DATA",
+            "data_status": "SUFFICIENT" if (total_coll_entries > 0 or inv_items or fin_active_count > 0) else "INSUFFICIENT_DATA",
             "recommendation_count": len(recommendations),
             "recommendations": recommendations,
         }

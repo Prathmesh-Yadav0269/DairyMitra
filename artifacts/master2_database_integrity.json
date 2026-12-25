@@ -1,0 +1,36 @@
+{
+  "timestamp": "2026-12-25T12:14:10+05:30",
+  "host_mongodb_27017": {
+    "service_status": "Stopped",
+    "start_type": "Manual",
+    "is_windows_admin": false,
+    "auth_enabled": false,
+    "replica_set_enabled": false,
+    "config_path": "C:\\Program Files\\MongoDB\\Server\\8.2\\bin\\mongod.cfg",
+    "blocker": "Modifying Program Files mongod.cfg or starting Windows service requires Administrator elevation; tracked in open Issue #2."
+  },
+  "driver_hardening": {
+    "connectTimeoutMS": 5000,
+    "serverSelectionTimeoutMS": 5000,
+    "socketTimeoutMS": 20000,
+    "maxPoolSize": 50,
+    "retryWrites": true,
+    "tz_aware": true
+  },
+  "isolated_rs0_verification": {
+    "status": "PASS",
+    "supports_transactions": true,
+    "feed_purchase_acid_rollback": "PASS",
+    "feed_sale_acid_rollback": "PASS",
+    "50_entry_decimal_rounding_reconcile": "PASS",
+    "concurrent_payout_write_skew": "PASS",
+    "bson_backup_restore_16_collections": "PASS",
+    "reconnect_after_close": "PASS"
+  },
+  "isolated_standalone_verification": {
+    "status": "PASS",
+    "supports_transactions": false,
+    "compensation_orphans": 0,
+    "limitation": "Standalone compensation cannot guarantee crash-mid-compensation or multi-writer cross-collection isolation; replica set required for production."
+  }
+}

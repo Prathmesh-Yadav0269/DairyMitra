@@ -7,6 +7,7 @@ from src.core.i18n import t
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, has_permission, require_authenticated
 from src.services.system_service import AppContainer
+from src.ui.components import render_page_header
 from src.ui.layout import render_safe_error
 
 
@@ -17,7 +18,7 @@ def render_audit_page(container: AppContainer, actor: ActorContext | None, lang:
         st.error(t("no_permission", lang))
         return
 
-    st.header("Security & Operational Audit Logs")
+    render_page_header("Security & Operational Audit Logs", subtitle="Append-only centralized audit trail with automatic credential redaction.", icon="📜")
 
     outcome_filter = st.selectbox("Outcome Filter", options=["ALL", "SUCCESS", "FAILURE", "DENIED"])
     selected_outcome = None if outcome_filter == "ALL" else outcome_filter

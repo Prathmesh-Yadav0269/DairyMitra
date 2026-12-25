@@ -5,6 +5,7 @@ import secrets
 from typing import Any
 
 from src.core.exceptions import ConflictError, NotFoundError, ValidationError
+from src.core.idempotency import compute_request_fingerprint
 from src.core.validators import (
     require_non_empty_str,
     validate_date_str,
@@ -15,10 +16,12 @@ from src.core.validators import (
     validate_positive_amount,
     validate_utc_datetime,
 )
+from src.db.connection import MongoDatabaseManager
 from src.db.repositories.base import utc_now
 from src.db.repositories.farmer_repo import FarmerRepository
 from src.db.repositories.feed_sale_repo import FeedSaleRepository
 from src.db.repositories.inventory_repo import InventoryItemRepository, StockMovementRepository
+from src.db.transactions import run_in_transaction
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.audit_service import AuditOutcome, AuditService
@@ -68,6 +71,7 @@ class FeedSaleService:
         movement_repo: StockMovementRepository,
         finance_service: FinanceService,
         audit_service: AuditService,
+        db_manager: MongoDatabaseManager | None = None,
     ) -> None:
         self._sales = sale_repo
         self._farmers = farmer_repo
@@ -75,6 +79,7 @@ class FeedSaleService:
         self._movements = movement_repo
         self._finance = finance_service
         self._audit = audit_service
+        self._db_manager = db_manager
 
     def record_feed_sale(
         self,
@@ -152,21 +157,26 @@ class FeedSaleService:
             else ""
         )
         clean_idem = validate_optional_idempotency_key(idempotency_key)
-        if clean_idem and self._sales.find_by_idempotency_key(clean_idem) is not None:
-            raise ConflictError("Duplicate feed sale submission rejected.")
-
-        # Atomic conditional stock deduction prevents overselling / negative stock
-        updated_item = self._items.adjust_stock_atomic(
-            item_obj_id,
-            -float(clean_qty),
-            require_active=True,
-            min_stock_required=float(clean_qty),
-        )
-        if updated_item is None:
-            raise ValidationError(
-                f"Insufficient stock for '{item_doc['name']}'. Available: {item_doc.get('current_stock', 0)} {item_doc['unit']}.",
-                field="quantity",
+        fingerprint: str | None = None
+        if clean_idem is not None:
+            fingerprint = compute_request_fingerprint(
+                "feed_sales",
+                {
+                    "farmer_id": str(farmer_obj_id),
+                    "item_id": str(item_obj_id),
+                    "quantity": clean_qty,
+                    "unit_price": clean_price,
+                    "payment_method": clean_method,
+                    "amount_paid": clean_paid,
+                    "sale_datetime": clean_dt if sale_datetime is not None else None,
+                    "notes": clean_notes,
+                },
             )
+            existing = self._sales.find_by_idempotency_key(clean_idem)
+            if existing is not None:
+                if existing.get("request_fingerprint") == fingerprint:
+                    return to_public_feed_sale(existing)
+                raise ConflictError("Idempotency key already used with different feed sale details.")
 
         sale_ref = f"FS-{clean_date.replace('-', '')}-{secrets.token_hex(3).upper()}"
         payload: dict[str, Any] = {
@@ -194,44 +204,106 @@ class FeedSaleService:
         }
         if clean_idem is not None:
             payload["idempotency_key"] = clean_idem
+            payload["request_fingerprint"] = fingerprint
+
+        def _execute(session: Any) -> tuple[dict[str, Any], dict[str, Any] | None]:
+            stock_updated = False
+            created_sale: dict[str, Any] | None = None
+            created_mov: dict[str, Any] | None = None
+            fin_pub: dict[str, Any] | None = None
+            try:
+                updated_item = self._items.adjust_stock_atomic(
+                    item_obj_id,
+                    -float(clean_qty),
+                    require_active=True,
+                    min_stock_required=float(clean_qty),
+                    session=session,
+                )
+                if updated_item is None:
+                    raise ValidationError(
+                        f"Insufficient stock for '{item_doc['name']}'. Available: {item_doc.get('current_stock', 0)} {item_doc['unit']}.",
+                        field="quantity",
+                    )
+                stock_updated = True
+
+                created_sale = self._sales.create(dict(payload), session=session)
+                balance_after = float(round_currency(Decimal(str(updated_item["current_stock"]))))
+                created_mov = self._movements.create(
+                    {
+                        "movement_ref": f"SOUT-{clean_date.replace('-', '')}-{secrets.token_hex(3).upper()}",
+                        "item_id": item_obj_id,
+                        "item_code": item_doc["item_code"],
+                        "item_name": item_doc["name"],
+                        "movement_type": "FEED_SALE_OUT",
+                        "quantity_delta": -float(clean_qty),
+                        "balance_after": balance_after,
+                        "reason": f"Feed sale {sale_ref} to {farmer_doc['farmer_code']}",
+                        "reference_id": str(created_sale["_id"]),
+                        "movement_datetime": clean_dt,
+                        "movement_date": clean_date,
+                        "actor_id": verified.user_id,
+                        "actor_username": verified.username,
+                    },
+                    session=session,
+                )
+                if clean_paid > 0:
+                    fin_pub = self._finance.record_linked_entry(
+                        verified,
+                        tx_type="INCOME",
+                        category="FEED_SALE",
+                        account_type=payment_method_to_account_type(clean_method),
+                        amount=clean_paid,
+                        description=f"Feed sale {sale_ref} ({farmer_doc['farmer_code']}): {clean_qty} {item_doc['unit']} {item_doc['name']}",
+                        source_module="feed_sales",
+                        source_id=str(created_sale["_id"]),
+                        transaction_datetime=clean_dt,
+                        external_reference=sale_ref,
+                        session=session,
+                        emit_audit=False,
+                    )
+                return created_sale, fin_pub
+            except Exception:
+                # Non-transactional fallback (FakeDatabase / standalone): reverse every completed write
+                if session is None:
+                    if created_mov is not None:
+                        self._movements.delete_by_id(created_mov["_id"])
+                    if created_sale is not None:
+                        self._sales.delete_by_id(created_sale["_id"])
+                    if stock_updated:
+                        self._items.adjust_stock_atomic(item_obj_id, float(clean_qty))
+                raise
 
         try:
-            created = self._sales.create(payload)
-            balance_after = float(round_currency(Decimal(str(updated_item["current_stock"]))))
-            self._movements.create(
-                {
-                    "movement_ref": f"SOUT-{clean_date.replace('-', '')}-{secrets.token_hex(3).upper()}",
-                    "item_id": item_obj_id,
-                    "item_code": item_doc["item_code"],
-                    "item_name": item_doc["name"],
-                    "movement_type": "FEED_SALE_OUT",
-                    "quantity_delta": -float(clean_qty),
-                    "balance_after": balance_after,
-                    "reason": f"Feed sale {sale_ref} to {farmer_doc['farmer_code']}",
-                    "reference_id": str(created["_id"]),
-                    "movement_datetime": clean_dt,
-                    "movement_date": clean_date,
-                    "actor_id": verified.user_id,
-                    "actor_username": verified.username,
-                }
+            created, fin_pub = run_in_transaction(self._db_manager, _execute)
+        except ConflictError:
+            if clean_idem is not None:
+                existing = self._sales.find_by_idempotency_key(clean_idem)
+                if existing is not None and existing.get("request_fingerprint") == fingerprint:
+                    return to_public_feed_sale(existing)
+            self._audit.safe_log_event(
+                actor_id=verified.user_id,
+                actor_username=verified.username,
+                actor_role=verified.role.value,
+                action="record_feed_sale",
+                module="feed_sales",
+                outcome=AuditOutcome.FAILURE,
+                metadata={"sale_ref": sale_ref, "reason": "ConflictError"},
             )
-            if clean_paid > 0:
-                self._finance.record_linked_entry(
-                    verified,
-                    tx_type="INCOME",
-                    category="FEED_SALE",
-                    account_type=payment_method_to_account_type(clean_method),
-                    amount=clean_paid,
-                    description=f"Feed sale {sale_ref} ({farmer_doc['farmer_code']}): {clean_qty} {item_doc['unit']} {item_doc['name']}",
-                    source_module="feed_sales",
-                    source_id=str(created["_id"]),
-                    transaction_datetime=clean_dt,
-                    external_reference=sale_ref,
-                )
-        except Exception:
-            # Compensate deducted stock so partial failure never loses inventory
-            self._items.adjust_stock_atomic(item_obj_id, float(clean_qty))
             raise
+        except Exception as exc:
+            self._audit.safe_log_event(
+                actor_id=verified.user_id,
+                actor_username=verified.username,
+                actor_role=verified.role.value,
+                action="record_feed_sale",
+                module="feed_sales",
+                outcome=AuditOutcome.FAILURE,
+                metadata={"sale_ref": sale_ref, "error_type": type(exc).__name__},
+            )
+            raise
+
+        if fin_pub is not None:
+            self._finance.log_entry_audit(verified, fin_pub)
 
         public = to_public_feed_sale(created)
         self._audit.safe_log_event(

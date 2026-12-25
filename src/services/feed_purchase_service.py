@@ -5,6 +5,7 @@ import secrets
 from typing import Any
 
 from src.core.exceptions import ConflictError, NotFoundError, ValidationError
+from src.core.idempotency import compute_request_fingerprint
 from src.core.validators import (
     require_non_empty_str,
     validate_bool,
@@ -17,10 +18,12 @@ from src.core.validators import (
     validate_utc_datetime,
     validate_contact_number,
 )
+from src.db.connection import MongoDatabaseManager
 from src.db.repositories.base import utc_now
 from src.db.repositories.feed_purchase_repo import FeedPurchaseRepository
 from src.db.repositories.inventory_repo import InventoryItemRepository, StockMovementRepository
 from src.db.repositories.supplier_repo import SupplierRepository
+from src.db.transactions import run_in_transaction
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.audit_service import AuditOutcome, AuditService
@@ -168,6 +171,7 @@ class FeedPurchaseService:
         movement_repo: StockMovementRepository,
         finance_service: FinanceService,
         audit_service: AuditService,
+        db_manager: MongoDatabaseManager | None = None,
     ) -> None:
         self._purchases = purchase_repo
         self._suppliers = supplier_repo
@@ -175,6 +179,7 @@ class FeedPurchaseService:
         self._movements = movement_repo
         self._finance = finance_service
         self._audit = audit_service
+        self._db_manager = db_manager
 
     def record_purchase(
         self,
@@ -243,18 +248,27 @@ class FeedPurchaseService:
             else ""
         )
         clean_idem = validate_optional_idempotency_key(idempotency_key)
-        if clean_idem and self._purchases.find_by_idempotency_key(clean_idem) is not None:
-            raise ConflictError("Duplicate feed purchase submission rejected.")
-
-        # Compute new weighted-average unit cost
-        old_stock = Decimal(str(item_doc.get("current_stock", 0)))
-        old_cost = Decimal(str(item_doc.get("unit_cost", 0)))
-        new_total_stock = old_stock + clean_qty
-        weighted_cost = (
-            round_currency(((old_stock * old_cost) + clean_total) / new_total_stock)
-            if new_total_stock > 0
-            else clean_price
-        )
+        fingerprint: str | None = None
+        if clean_idem is not None:
+            fingerprint = compute_request_fingerprint(
+                "feed_purchases",
+                {
+                    "supplier_id": str(sup_obj_id),
+                    "item_id": str(item_obj_id),
+                    "quantity": clean_qty,
+                    "unit_price": clean_price,
+                    "invoice_number": clean_invoice,
+                    "payment_status": clean_pay_status,
+                    "payment_method": clean_method,
+                    "purchase_datetime": clean_dt if purchase_datetime is not None else None,
+                    "notes": clean_notes,
+                },
+            )
+            existing = self._purchases.find_by_idempotency_key(clean_idem)
+            if existing is not None:
+                if existing.get("request_fingerprint") == fingerprint:
+                    return to_public_purchase(existing)
+                raise ConflictError("Idempotency key already used with different feed purchase details.")
 
         purchase_ref = f"FP-{clean_date.replace('-', '')}-{secrets.token_hex(3).upper()}"
         payload: dict[str, Any] = {
@@ -280,62 +294,122 @@ class FeedPurchaseService:
             payload["invoice_number"] = clean_invoice
         if clean_idem is not None:
             payload["idempotency_key"] = clean_idem
+            payload["request_fingerprint"] = fingerprint
 
-        # Insert purchase first so unique constraints (invoice/idempotency) reject duplicates before stock changes
-        created = self._purchases.create(payload)
-        stock_updated = False
-        try:
-            updated_item = self._items.adjust_stock_atomic(
-                item_obj_id,
-                float(clean_qty),
-                require_active=True,
-                new_unit_cost=float(weighted_cost),
-            )
-            if updated_item is None:
-                raise ValidationError("Inventory item is inactive or unavailable for stock-in.")
-            stock_updated = True
-
-            balance_after = float(round_currency(Decimal(str(updated_item["current_stock"]))))
-            self._movements.create(
-                {
-                    "movement_ref": f"PIN-{clean_date.replace('-', '')}-{secrets.token_hex(3).upper()}",
-                    "item_id": item_obj_id,
-                    "item_code": item_doc["item_code"],
-                    "item_name": item_doc["name"],
-                    "movement_type": "PURCHASE_IN",
-                    "quantity_delta": float(clean_qty),
-                    "balance_after": balance_after,
-                    "reason": f"Feed purchase {purchase_ref} from {sup_doc['name']}",
-                    "reference_id": str(created["_id"]),
-                    "movement_datetime": clean_dt,
-                    "movement_date": clean_date,
-                    "actor_id": verified.user_id,
-                    "actor_username": verified.username,
-                }
-            )
-
-            if clean_pay_status == "PAID":
-                self._finance.record_linked_entry(
-                    verified,
-                    tx_type="EXPENSE",
-                    category="FEED_PURCHASE",
-                    account_type=payment_method_to_account_type(clean_method),
-                    amount=clean_total,
-                    description=f"Feed purchase {purchase_ref}: {clean_qty} {item_doc['unit']} {item_doc['name']}",
-                    source_module="feed_purchases",
-                    source_id=str(created["_id"]),
-                    transaction_datetime=clean_dt,
-                    external_reference=clean_invoice or purchase_ref,
+        def _execute(session: Any) -> tuple[dict[str, Any], dict[str, Any] | None]:
+            created_purchase: dict[str, Any] | None = None
+            created_mov: dict[str, Any] | None = None
+            fin_pub: dict[str, Any] | None = None
+            stock_updated = False
+            old_cost = Decimal(str(item_doc.get("unit_cost", 0)))
+            try:
+                fresh_item = self._items.find_by_id(item_obj_id, session=session)
+                if fresh_item is None or not fresh_item.get("is_active", False):
+                    raise ValidationError("Inventory item is inactive or unavailable for stock-in.")
+                old_stock = Decimal(str(fresh_item.get("current_stock", 0)))
+                old_cost = Decimal(str(fresh_item.get("unit_cost", 0)))
+                new_total_stock = old_stock + clean_qty
+                weighted_cost = (
+                    round_currency(((old_stock * old_cost) + clean_total) / new_total_stock)
+                    if new_total_stock > 0
+                    else clean_price
                 )
-        except Exception:
-            if stock_updated:
-                self._items.adjust_stock_atomic(
+
+                # Insert purchase first so unique constraints (invoice/idempotency) reject duplicates before stock changes
+                created_purchase = self._purchases.create(dict(payload), session=session)
+                updated_item = self._items.adjust_stock_atomic(
                     item_obj_id,
-                    -float(clean_qty),
-                    new_unit_cost=float(old_cost),
+                    float(clean_qty),
+                    require_active=True,
+                    new_unit_cost=float(weighted_cost),
+                    session=session,
                 )
-            self._purchases.delete_by_id(created["_id"])
+                if updated_item is None:
+                    raise ValidationError("Inventory item is inactive or unavailable for stock-in.")
+                stock_updated = True
+
+                balance_after = float(round_currency(Decimal(str(updated_item["current_stock"]))))
+                created_mov = self._movements.create(
+                    {
+                        "movement_ref": f"PIN-{clean_date.replace('-', '')}-{secrets.token_hex(3).upper()}",
+                        "item_id": item_obj_id,
+                        "item_code": item_doc["item_code"],
+                        "item_name": item_doc["name"],
+                        "movement_type": "PURCHASE_IN",
+                        "quantity_delta": float(clean_qty),
+                        "balance_after": balance_after,
+                        "reason": f"Feed purchase {purchase_ref} from {sup_doc['name']}",
+                        "reference_id": str(created_purchase["_id"]),
+                        "movement_datetime": clean_dt,
+                        "movement_date": clean_date,
+                        "actor_id": verified.user_id,
+                        "actor_username": verified.username,
+                    },
+                    session=session,
+                )
+
+                if clean_pay_status == "PAID":
+                    fin_pub = self._finance.record_linked_entry(
+                        verified,
+                        tx_type="EXPENSE",
+                        category="FEED_PURCHASE",
+                        account_type=payment_method_to_account_type(clean_method),
+                        amount=clean_total,
+                        description=f"Feed purchase {purchase_ref}: {clean_qty} {item_doc['unit']} {item_doc['name']}",
+                        source_module="feed_purchases",
+                        source_id=str(created_purchase["_id"]),
+                        transaction_datetime=clean_dt,
+                        external_reference=clean_invoice or purchase_ref,
+                        session=session,
+                        emit_audit=False,
+                    )
+                return created_purchase, fin_pub
+            except Exception:
+                # Non-transactional fallback (FakeDatabase / standalone): reverse every completed write
+                if session is None:
+                    if created_mov is not None:
+                        self._movements.delete_by_id(created_mov["_id"])
+                    if stock_updated:
+                        self._items.adjust_stock_atomic(
+                            item_obj_id,
+                            -float(clean_qty),
+                            new_unit_cost=float(old_cost),
+                        )
+                    if created_purchase is not None:
+                        self._purchases.delete_by_id(created_purchase["_id"])
+                raise
+
+        try:
+            created, fin_pub = run_in_transaction(self._db_manager, _execute)
+        except ConflictError:
+            if clean_idem is not None:
+                existing = self._purchases.find_by_idempotency_key(clean_idem)
+                if existing is not None and existing.get("request_fingerprint") == fingerprint:
+                    return to_public_purchase(existing)
+            self._audit.safe_log_event(
+                actor_id=verified.user_id,
+                actor_username=verified.username,
+                actor_role=verified.role.value,
+                action="record_feed_purchase",
+                module="feed_purchases",
+                outcome=AuditOutcome.FAILURE,
+                metadata={"purchase_ref": purchase_ref, "reason": "ConflictError"},
+            )
             raise
+        except Exception as exc:
+            self._audit.safe_log_event(
+                actor_id=verified.user_id,
+                actor_username=verified.username,
+                actor_role=verified.role.value,
+                action="record_feed_purchase",
+                module="feed_purchases",
+                outcome=AuditOutcome.FAILURE,
+                metadata={"purchase_ref": purchase_ref, "error_type": type(exc).__name__},
+            )
+            raise
+
+        if fin_pub is not None:
+            self._finance.log_entry_audit(verified, fin_pub)
 
         public = to_public_purchase(created)
         self._audit.safe_log_event(

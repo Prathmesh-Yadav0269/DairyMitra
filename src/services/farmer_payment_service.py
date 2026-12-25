@@ -7,6 +7,7 @@ from typing import Any
 from bson import ObjectId
 
 from src.core.exceptions import ConflictError, NotFoundError, ValidationError
+from src.core.idempotency import compute_request_fingerprint
 from src.core.validators import (
     require_non_empty_str,
     validate_date_str,
@@ -16,11 +17,13 @@ from src.core.validators import (
     validate_positive_amount,
     validate_utc_datetime,
 )
+from src.db.connection import MongoDatabaseManager
 from src.db.repositories.base import utc_now
 from src.db.repositories.farmer_payment_repo import FarmerPaymentRepository
 from src.db.repositories.farmer_repo import FarmerRepository
 from src.db.repositories.feed_sale_repo import FeedSaleRepository
 from src.db.repositories.milk_collection_repo import MilkCollectionRepository
+from src.db.transactions import run_in_transaction
 from src.security.permissions import Permission
 from src.security.rbac import ActorContext, authorize
 from src.services.audit_service import AuditOutcome, AuditService
@@ -64,6 +67,7 @@ class FarmerPaymentService:
         feed_sale_repo: FeedSaleRepository,
         finance_service: FinanceService,
         audit_service: AuditService,
+        db_manager: MongoDatabaseManager | None = None,
     ) -> None:
         self._payments = payment_repo
         self._farmers = farmer_repo
@@ -71,37 +75,34 @@ class FarmerPaymentService:
         self._feed_sales = feed_sale_repo
         self._finance = finance_service
         self._audit = audit_service
+        self._db_manager = db_manager
 
-    def _compute_balance_for_doc(self, farmer_doc: dict[str, Any]) -> dict[str, Any]:
+    def _compute_balance_for_doc(
+        self,
+        farmer_doc: dict[str, Any],
+        *,
+        session: Any = None,
+    ) -> dict[str, Any]:
         farmer_oid: ObjectId = farmer_doc["_id"]
 
-        collections = self._collections.search(farmer_id=farmer_oid, limit=5000)
-        gross_milk = sum(
-            (Decimal(str(c["total_amount"])) for c in collections if c.get("status") != "VOIDED"),
-            Decimal("0.00"),
+        gross_milk = round_currency(
+            Decimal(str(self._collections.sum_by_farmer(farmer_oid, session=session)))
         )
-
-        feed_sales = self._feed_sales.search(farmer_id=farmer_oid, limit=5000)
-        feed_credit_dues = sum(
-            (Decimal(str(s["balance_due"])) for s in feed_sales if s.get("status") != "CANCELLED"),
-            Decimal("0.00"),
+        feed_credit_dues = round_currency(
+            Decimal(str(self._feed_sales.sum_credit_due_by_farmer(farmer_oid, session=session)))
         )
-
-        payments = self._payments.search(farmer_id=farmer_oid, limit=5000)
-        total_paid = sum(
-            (Decimal(str(p["amount"])) for p in payments if p.get("status") != "CANCELLED"),
-            Decimal("0.00"),
+        total_paid = round_currency(
+            Decimal(str(self._payments.sum_paid_by_farmer(farmer_oid, session=session)))
         )
-
         net_payable = round_currency(gross_milk - feed_credit_dues - total_paid)
         return {
             "farmer_id": str(farmer_oid),
             "farmer_code": farmer_doc["farmer_code"],
             "farmer_name": farmer_doc["full_name"],
             "is_active": bool(farmer_doc.get("is_active", False)),
-            "gross_milk_earnings": float(round_currency(gross_milk)),
-            "feed_credit_dues": float(round_currency(feed_credit_dues)),
-            "total_payments_made": float(round_currency(total_paid)),
+            "gross_milk_earnings": float(gross_milk),
+            "feed_credit_dues": float(feed_credit_dues),
+            "total_payments_made": float(total_paid),
             "net_payable_balance": float(net_payable),
         }
 
@@ -126,17 +127,39 @@ class FarmerPaymentService:
         *,
         only_with_dues: bool = False,
     ) -> list[dict[str, Any]]:
-        """List computed payable balances across registered farmers."""
+        """List computed payable balances across ALL registered farmers via aggregations."""
         authorize(
             actor,
             Permission.FARMER_PAYMENTS_READ,
             audit_service=self._audit,
             module="farmer_payments",
         )
-        farmers = self._farmers.search(limit=500)
-        balances = [self._compute_balance_for_doc(f) for f in farmers]
-        if only_with_dues:
-            balances = [b for b in balances if b["net_payable_balance"] > 0]
+        milk_map = self._collections.sum_by_all_farmers()
+        due_map = self._feed_sales.sum_credit_due_by_all_farmers()
+        paid_map = self._payments.sum_paid_by_all_farmers()
+
+        balances: list[dict[str, Any]] = []
+        for batch in self._farmers.iter_batched(batch_size=500):
+            for farmer_doc in batch:
+                foid = farmer_doc["_id"]
+                gross_milk = round_currency(Decimal(str(milk_map.get(foid, 0.0))))
+                feed_dues = round_currency(Decimal(str(due_map.get(foid, 0.0))))
+                total_paid = round_currency(Decimal(str(paid_map.get(foid, 0.0))))
+                net_payable = round_currency(gross_milk - feed_dues - total_paid)
+                if only_with_dues and net_payable <= 0:
+                    continue
+                balances.append(
+                    {
+                        "farmer_id": str(foid),
+                        "farmer_code": farmer_doc["farmer_code"],
+                        "farmer_name": farmer_doc["full_name"],
+                        "is_active": bool(farmer_doc.get("is_active", False)),
+                        "gross_milk_earnings": float(gross_milk),
+                        "feed_credit_dues": float(feed_dues),
+                        "total_payments_made": float(total_paid),
+                        "net_payable_balance": float(net_payable),
+                    }
+                )
         return balances
 
     def record_payment(
@@ -182,62 +205,118 @@ class FarmerPaymentService:
             else ""
         )
         clean_idem = validate_optional_idempotency_key(idempotency_key)
-        if clean_idem and self._payments.find_by_idempotency_key(clean_idem) is not None:
-            raise ConflictError("Duplicate farmer payment submission rejected.")
-
-        balance = self._compute_balance_for_doc(farmer_doc)
-        net_due = Decimal(str(balance["net_payable_balance"]))
-        if net_due <= 0:
-            raise ValidationError("Farmer has no outstanding payable balance.", field="amount")
-        if clean_amt > net_due:
-            raise ValidationError(
-                f"Payment amount ({clean_amt}) exceeds net payable balance ({net_due}).",
-                field="amount",
+        fingerprint: str | None = None
+        if clean_idem is not None:
+            fingerprint = compute_request_fingerprint(
+                "farmer_payments",
+                {
+                    "farmer_id": str(farmer_oid),
+                    "amount": clean_amt,
+                    "payment_method": clean_method,
+                    "payment_datetime": clean_dt if payment_datetime is not None else None,
+                    "external_reference": clean_ext,
+                    "notes": clean_notes,
+                },
             )
+            existing = self._payments.find_by_idempotency_key(clean_idem)
+            if existing is not None:
+                if existing.get("request_fingerprint") == fingerprint:
+                    return to_public_payment(existing)
+                raise ConflictError("Idempotency key already used with different farmer payment details.")
 
-        outstanding_after = round_currency(net_due - clean_amt)
-        payment_scope = "FULL" if outstanding_after == 0 else "PARTIAL"
         payment_ref = f"FPY-{clean_date.replace('-', '')}-{secrets.token_hex(3).upper()}"
 
-        payload: dict[str, Any] = {
-            "payment_ref": payment_ref,
-            "farmer_id": farmer_oid,
-            "farmer_code": farmer_doc["farmer_code"],
-            "farmer_name": farmer_doc["full_name"],
-            "amount": float(clean_amt),
-            "outstanding_before": float(net_due),
-            "outstanding_after": float(outstanding_after),
-            "payment_scope": payment_scope,
-            "payment_method": clean_method,
-            "payment_datetime": clean_dt,
-            "payment_date": clean_date,
-            "external_reference": clean_ext,
-            "status": "RECORDED",
-            "recorded_by_id": verified.user_id,
-            "recorded_by_username": verified.username,
-            "notes": clean_notes,
-        }
-        if clean_idem is not None:
-            payload["idempotency_key"] = clean_idem
+        def _execute(session: Any) -> tuple[dict[str, Any], dict[str, Any], str]:
+            # Acquire per-farmer write lock inside transaction so concurrent payouts cannot write-skew
+            if session is not None:
+                self._farmers.touch_balance_lock(farmer_oid, session=session)
+            balance = self._compute_balance_for_doc(farmer_doc, session=session)
+            net_due = Decimal(str(balance["net_payable_balance"]))
+            if net_due <= 0:
+                raise ValidationError("Farmer has no outstanding payable balance.", field="amount")
+            if clean_amt > net_due:
+                raise ValidationError(
+                    f"Payment amount ({clean_amt}) exceeds net payable balance ({net_due}).",
+                    field="amount",
+                )
 
-        created = self._payments.create(payload)
+            outstanding_after = round_currency(net_due - clean_amt)
+            payment_scope = "FULL" if outstanding_after == 0 else "PARTIAL"
+            payload: dict[str, Any] = {
+                "payment_ref": payment_ref,
+                "farmer_id": farmer_oid,
+                "farmer_code": farmer_doc["farmer_code"],
+                "farmer_name": farmer_doc["full_name"],
+                "amount": float(clean_amt),
+                "outstanding_before": float(net_due),
+                "outstanding_after": float(outstanding_after),
+                "payment_scope": payment_scope,
+                "payment_method": clean_method,
+                "payment_datetime": clean_dt,
+                "payment_date": clean_date,
+                "external_reference": clean_ext,
+                "status": "RECORDED",
+                "recorded_by_id": verified.user_id,
+                "recorded_by_username": verified.username,
+                "notes": clean_notes,
+            }
+            if clean_idem is not None:
+                payload["idempotency_key"] = clean_idem
+                payload["request_fingerprint"] = fingerprint
+
+            created_pay: dict[str, Any] | None = None
+            try:
+                created_pay = self._payments.create(dict(payload), session=session)
+                fin_pub = self._finance.record_linked_entry(
+                    verified,
+                    tx_type="EXPENSE",
+                    category="FARMER_PAYMENT",
+                    account_type=payment_method_to_account_type(clean_method),
+                    amount=clean_amt,
+                    description=f"Farmer payment {payment_ref} to {farmer_doc['farmer_code']} ({farmer_doc['full_name']})",
+                    source_module="farmer_payments",
+                    source_id=str(created_pay["_id"]),
+                    transaction_datetime=clean_dt,
+                    external_reference=clean_ext or payment_ref,
+                    session=session,
+                    emit_audit=False,
+                )
+                return created_pay, fin_pub, payment_scope
+            except Exception:
+                if session is None and created_pay is not None:
+                    self._payments.delete_by_id(created_pay["_id"])
+                raise
+
         try:
-            self._finance.record_linked_entry(
-                verified,
-                tx_type="EXPENSE",
-                category="FARMER_PAYMENT",
-                account_type=payment_method_to_account_type(clean_method),
-                amount=clean_amt,
-                description=f"Farmer payment {payment_ref} to {farmer_doc['farmer_code']} ({farmer_doc['full_name']})",
-                source_module="farmer_payments",
-                source_id=str(created["_id"]),
-                transaction_datetime=clean_dt,
-                external_reference=clean_ext or payment_ref,
+            created, fin_pub, payment_scope = run_in_transaction(self._db_manager, _execute)
+        except ConflictError:
+            if clean_idem is not None:
+                existing = self._payments.find_by_idempotency_key(clean_idem)
+                if existing is not None and existing.get("request_fingerprint") == fingerprint:
+                    return to_public_payment(existing)
+            self._audit.safe_log_event(
+                actor_id=verified.user_id,
+                actor_username=verified.username,
+                actor_role=verified.role.value,
+                action="record_farmer_payment",
+                module="farmer_payments",
+                outcome=AuditOutcome.FAILURE,
+                metadata={"payment_ref": payment_ref, "reason": "ConflictError"},
             )
-        except Exception:
-            self._payments.update_fields(created["_id"], {"status": "CANCELLED"})
+            raise
+        except Exception as exc:
+            self._audit.safe_log_event(
+                actor_id=verified.user_id,
+                actor_username=verified.username,
+                actor_role=verified.role.value,
+                action="record_farmer_payment",
+                module="farmer_payments",
+                outcome=AuditOutcome.FAILURE,
+                metadata={"payment_ref": payment_ref, "error_type": type(exc).__name__},
+            )
             raise
 
+        self._finance.log_entry_audit(verified, fin_pub)
         public = to_public_payment(created)
         self._audit.safe_log_event(
             actor_id=verified.user_id,

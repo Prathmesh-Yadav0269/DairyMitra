@@ -40,6 +40,9 @@ def _matches(doc: dict[str, Any], query: dict[str, Any]) -> bool:
                 elif op == "$lte":
                     if val is None or _normalize_dt(val) > _normalize_dt(target):
                         return False
+                elif op == "$ne":
+                    if val == target:
+                        return False
                 elif op == "$type":
                     if target == "string" and not isinstance(val, str):
                         return False
@@ -139,27 +142,137 @@ class FakeCollection:
                 if tuple(existing.get(f) for f in key_fields) == candidate_key:
                     raise DuplicateKeyError(f"Duplicate key on index {idx_name}")
 
-    def insert_one(self, document: dict[str, Any]) -> FakeInsertResult:
+    def insert_one(self, document: dict[str, Any], session: Any = None) -> FakeInsertResult:
         doc = deepcopy(document)
         doc.setdefault("_id", ObjectId())
         self._check_unique_constraints(doc)
         self._docs.append(doc)
         return FakeInsertResult(doc["_id"])
 
-    def find_one(self, query: dict[str, Any]) -> dict[str, Any] | None:
+    def find_one(self, query: dict[str, Any], session: Any = None) -> dict[str, Any] | None:
         for doc in self._docs:
             if _matches(doc, query):
                 return deepcopy(doc)
         return None
 
-    def find(self, query: dict[str, Any] | None = None) -> FakeCursor:
+    def find(self, query: dict[str, Any] | None = None, session: Any = None) -> FakeCursor:
         q = query or {}
         matched = [deepcopy(doc) for doc in self._docs if _matches(doc, q)]
         return FakeCursor(matched)
 
-    def count_documents(self, query: dict[str, Any] | None = None) -> int:
+    def count_documents(self, query: dict[str, Any] | None = None, session: Any = None) -> int:
         q = query or {}
         return sum(1 for doc in self._docs if _matches(doc, q))
+
+    def _eval_agg_expr(self, expr: Any, doc: dict[str, Any]) -> Any:
+        if isinstance(expr, str) and expr.startswith("$"):
+            return doc.get(expr[1:])
+        if isinstance(expr, dict):
+            if "$multiply" in expr:
+                vals = [self._eval_agg_expr(x, doc) for x in expr["$multiply"]]
+                out = 1.0
+                for v in vals:
+                    out *= float(v or 0.0)
+                return out
+            if "$cond" in expr:
+                cond_expr, then_expr, else_expr = expr["$cond"]
+                return (
+                    self._eval_agg_expr(then_expr, doc)
+                    if self._eval_agg_cond(cond_expr, doc)
+                    else self._eval_agg_expr(else_expr, doc)
+                )
+            if "$abs" in expr:
+                return abs(float(self._eval_agg_expr(expr["$abs"], doc) or 0.0))
+        return expr
+
+    def _eval_agg_cond(self, expr: Any, doc: dict[str, Any]) -> bool:
+        if isinstance(expr, dict):
+            if "$and" in expr:
+                return all(self._eval_agg_cond(sub, doc) for sub in expr["$and"])
+            if "$eq" in expr:
+                a, b = expr["$eq"]
+                return self._eval_agg_expr(a, doc) == self._eval_agg_expr(b, doc)
+            if "$lte" in expr:
+                a, b = expr["$lte"]
+                av, bv = self._eval_agg_expr(a, doc), self._eval_agg_expr(b, doc)
+                return av is not None and bv is not None and av <= bv
+            if "$gt" in expr:
+                a, b = expr["$gt"]
+                av, bv = self._eval_agg_expr(a, doc), self._eval_agg_expr(b, doc)
+                return av is not None and bv is not None and av > bv
+        return bool(self._eval_agg_expr(expr, doc))
+
+    def aggregate(self, pipeline: list[dict[str, Any]], session: Any = None) -> list[dict[str, Any]]:
+        rows = [deepcopy(doc) for doc in self._docs]
+        for stage in pipeline:
+            if "$match" in stage:
+                rows = [r for r in rows if _matches(r, stage["$match"])]
+            elif "$group" in stage:
+                spec = stage["$group"]
+                id_expr = spec["_id"]
+                buckets: dict[Any, dict[str, Any]] = {}
+                key_order: list[Any] = []
+                for row in rows:
+                    if isinstance(id_expr, dict):
+                        gid_val = {k: self._eval_agg_expr(v, row) for k, v in id_expr.items()}
+                        bucket_key = tuple(sorted((k, repr(v)) for k, v in gid_val.items()))
+                    elif id_expr is None:
+                        gid_val = None
+                        bucket_key = None
+                    else:
+                        gid_val = self._eval_agg_expr(id_expr, row)
+                        bucket_key = (type(gid_val).__name__, repr(gid_val))
+                    if bucket_key not in buckets:
+                        init: dict[str, Any] = {"_id": gid_val}
+                        for field_name, acc in spec.items():
+                            if field_name == "_id":
+                                continue
+                            if "$sum" in acc:
+                                init[field_name] = 0.0
+                            elif "$addToSet" in acc:
+                                init[field_name] = set()
+                            elif "$min" in acc or "$max" in acc:
+                                init[field_name] = None
+                        buckets[bucket_key] = init
+                        key_order.append(bucket_key)
+                    target = buckets[bucket_key]
+                    for field_name, acc in spec.items():
+                        if field_name == "_id":
+                            continue
+                        if "$sum" in acc:
+                            val = self._eval_agg_expr(acc["$sum"], row)
+                            target[field_name] += float(val or 0.0)
+                        elif "$addToSet" in acc:
+                            val = self._eval_agg_expr(acc["$addToSet"], row)
+                            target[field_name].add(val)
+                        elif "$min" in acc:
+                            val = self._eval_agg_expr(acc["$min"], row)
+                            if val is not None and (target[field_name] is None or val < target[field_name]):
+                                target[field_name] = val
+                        elif "$max" in acc:
+                            val = self._eval_agg_expr(acc["$max"], row)
+                            if val is not None and (target[field_name] is None or val > target[field_name]):
+                                target[field_name] = val
+                rows = []
+                for bk in key_order:
+                    out = buckets[bk]
+                    for fn, fv in list(out.items()):
+                        if isinstance(fv, set):
+                            out[fn] = list(fv)
+                    rows.append(out)
+            elif "$sort" in stage:
+                for sk, sdir in reversed(list(stage["$sort"].items())):
+                    rows.sort(
+                        key=lambda r: _normalize_dt(r.get(sk)) if r.get(sk) is not None else "",
+                        reverse=sdir < 0,
+                    )
+            elif "$skip" in stage:
+                rows = rows[int(stage["$skip"]):]
+            elif "$limit" in stage:
+                rows = rows[:int(stage["$limit"])]
+            else:
+                raise ValueError(f"Unsupported aggregation stage in fake DB: {list(stage.keys())}")
+        return rows
 
     def find_one_and_update(
         self,
@@ -167,6 +280,7 @@ class FakeCollection:
         update: dict[str, Any],
         *,
         return_document: ReturnDocument = ReturnDocument.BEFORE,
+        session: Any = None,
     ) -> dict[str, Any] | None:
         for idx, doc in enumerate(self._docs):
             if _matches(doc, query):
@@ -182,13 +296,21 @@ class FakeCollection:
                 return deepcopy(updated) if return_document == ReturnDocument.AFTER else before
         return None
 
-    def delete_one(self, query: dict[str, Any]) -> None:
+    def delete_one(self, query: dict[str, Any], session: Any = None) -> None:
         for idx, doc in enumerate(self._docs):
             if _matches(doc, query):
                 self._docs.pop(idx)
                 return
 
-    def update_one(self, query: dict[str, Any], update: dict[str, Any]) -> FakeUpdateResult:
+    def delete_many(self, query: dict[str, Any], session: Any = None) -> Any:
+        from types import SimpleNamespace
+
+        kept = [doc for doc in self._docs if not _matches(doc, query)]
+        deleted = len(self._docs) - len(kept)
+        self._docs = kept
+        return SimpleNamespace(deleted_count=deleted)
+
+    def update_one(self, query: dict[str, Any], update: dict[str, Any], session: Any = None) -> FakeUpdateResult:
         for idx, doc in enumerate(self._docs):
             if _matches(doc, query):
                 updated = deepcopy(doc)
