@@ -53,7 +53,7 @@ def render_login_page(container: AppContainer, lang: str) -> None:
         with st.form("login_form", clear_on_submit=False):
             username = st.text_input(t("username", lang), max_chars=32, placeholder="Enter username (e.g. admin)")
             password = st.text_input(t("password", lang), type="password", max_chars=128, placeholder="Enter password")
-            submitted = st.form_submit_button(t("sign_in", lang), use_container_width=True, type="primary")
+            submitted = st.form_submit_button(t("sign_in", lang), width="stretch", type="primary")
 
         if submitted:
             try:

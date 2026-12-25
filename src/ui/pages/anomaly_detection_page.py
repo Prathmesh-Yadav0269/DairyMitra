@@ -78,13 +78,13 @@ def render_anomaly_detection_page(
         st.caption(eval_summary["limitation_note"])
         st.dataframe(
             [{"metric": m, **stats} for m, stats in eval_summary.get("per_metric", {}).items()],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
         wd_df = pd.DataFrame(
             [{"weekday": wd, "alerts": cnt} for wd, cnt in eval_summary.get("alerts_by_weekday", {}).items()]
         )
-        st.plotly_chart(style_plotly_figure(px.bar(wd_df, x="weekday", y="alerts", title="Alerts by Weekday")), use_container_width=True)
+        st.plotly_chart(style_plotly_figure(px.bar(wd_df, x="weekday", y="alerts", title="Alerts by Weekday")), width="stretch")
 
     anomalies = res.get("anomalies", [])
     timelines = res.get("timelines", [])
@@ -133,17 +133,17 @@ def render_anomaly_detection_page(
                 hover_data=["observed_value", "expected_value", "detection_method"],
                 title="Anomaly Timeline (Score by Date & Severity)",
             )
-            st.plotly_chart(style_plotly_figure(fig_tl), use_container_width=True)
+            st.plotly_chart(style_plotly_figure(fig_tl), width="stretch")
         with v2:
             sev_counts = df_anom["severity"].value_counts().reset_index()
             sev_counts.columns = ["severity", "count"]
             fig_sev = px.bar(sev_counts, x="severity", y="count", title="Anomaly Severity Distribution")
-            st.plotly_chart(style_plotly_figure(fig_sev), use_container_width=True)
+            st.plotly_chart(style_plotly_figure(fig_sev), width="stretch")
 
         met_counts = df_anom["metric"].value_counts().reset_index()
         met_counts.columns = ["metric", "count"]
         fig_met = px.bar(met_counts, x="metric", y="count", title="Metric-wise Anomaly Counts")
-        st.plotly_chart(style_plotly_figure(fig_met), use_container_width=True)
+        st.plotly_chart(style_plotly_figure(fig_met), width="stretch")
 
     if timelines:
         df_t = pd.DataFrame(timelines)
@@ -164,7 +164,7 @@ def render_anomaly_detection_page(
                 marker=dict(color="red", size=10, symbol="diamond"),
                 name="Anomaly",
             )
-        st.plotly_chart(style_plotly_figure(fig_base), use_container_width=True)
+        st.plotly_chart(style_plotly_figure(fig_base), width="stretch")
 
     st.subheader("Detected Anomaly Details")
     if not filtered:
@@ -190,7 +190,7 @@ def render_anomaly_detection_page(
             }
             for a in filtered
         ],
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
     for a in filtered:

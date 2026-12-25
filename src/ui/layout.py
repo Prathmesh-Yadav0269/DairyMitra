@@ -180,7 +180,7 @@ def render_language_selector(*, in_sidebar: bool = True, key: str = "dm_lang_sel
                 labels[code],
                 key=f"{key}_{code}",
                 type="primary" if is_active else "secondary",
-                use_container_width=True,
+                width="stretch",
                 on_click=_set_language_one_tap,
                 args=(code,),
             ):
@@ -236,7 +236,7 @@ def render_authenticated_sidebar(
                 if st.button(
                     f"{icon}  {t(i18n_key, lang)}",
                     key=f"nav_btn_{key}",
-                    use_container_width=True,
+                    width="stretch",
                     type="primary" if is_active else "secondary",
                 ):
                     st.session_state[PAGE_KEY] = key
@@ -249,7 +249,7 @@ def render_authenticated_sidebar(
         st.divider()
         render_language_selector()
 
-        if st.button(f"🚪 {t('sign_out', lang)}", use_container_width=True):
+        if st.button(f"🚪 {t('sign_out', lang)}", width="stretch"):
             raw_token = st.session_state.get(SESSION_TOKEN_KEY)
             container.auth_service.logout(raw_token)
             clear_authenticated_session()

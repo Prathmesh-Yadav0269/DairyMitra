@@ -54,24 +54,24 @@ def render_reports_page(
 
     st.subheader(t("daily_collection_summary", lang))
     if coll["daily"]:
-        st.dataframe(coll["daily"], use_container_width=True, hide_index=True)
+        st.dataframe(coll["daily"], width="stretch", hide_index=True)
     else:
         st.info(t("no_records", lang))
 
     st.subheader(t("milk_type_summary", lang))
     if coll["by_milk_type"]:
-        st.dataframe(coll["by_milk_type"], use_container_width=True, hide_index=True)
+        st.dataframe(coll["by_milk_type"], width="stretch", hide_index=True)
     else:
         st.info(t("no_records", lang))
 
     st.subheader(t("farmer_wise_summary", lang))
     if coll["by_farmer"]:
-        st.dataframe(coll["by_farmer"], use_container_width=True, hide_index=True)
+        st.dataframe(coll["by_farmer"], width="stretch", hide_index=True)
     else:
         st.info(t("no_records", lang))
 
     st.subheader(t("daily_sales_summary", lang))
     if sales["daily"]:
-        st.dataframe(sales["daily"], use_container_width=True, hide_index=True)
+        st.dataframe(sales["daily"], width="stretch", hide_index=True)
     else:
         st.info(t("no_records", lang))

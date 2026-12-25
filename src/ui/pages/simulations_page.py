@@ -66,7 +66,7 @@ def render_simulations_page(
                 m1, m2 = st.columns(2)
                 m1.metric("Baseline Valuation", res["baseline_valuation"])
                 m2.metric("Simulated Valuation", res["simulated_valuation"])
-                st.dataframe(res["item_projections"], use_container_width=True, hide_index=True)
+                st.dataframe(res["item_projections"], width="stretch", hide_index=True)
             except DairyMitraError as exc:
                 render_safe_error(exc)
 

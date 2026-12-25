@@ -131,7 +131,7 @@ def render_feed_sales_page(container: AppContainer, actor: ActorContext | None, 
                     }
                     for s in sales
                 ],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 

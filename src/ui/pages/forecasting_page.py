@@ -37,7 +37,7 @@ def _render_forecast_details(
             markers=True,
             title=f"{domain_label} Forecast ({model_label})",
         )
-        st.plotly_chart(style_plotly_figure(fig), use_container_width=True)
+        st.plotly_chart(style_plotly_figure(fig), width="stretch")
         st.dataframe(
             [
                 {
@@ -48,7 +48,7 @@ def _render_forecast_details(
                 }
                 for p in preds
             ],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -81,7 +81,7 @@ def _render_forecast_details(
                 }
                 for cname, cmet in all_cands.items()
             ],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
     c1, c2 = st.columns(2)
@@ -103,8 +103,8 @@ def _render_forecast_details(
             orientation="h",
             title="SHAP Global Feature Attribution (%)",
         )
-        st.plotly_chart(style_plotly_figure(fig_shap), use_container_width=True)
-        st.dataframe(global_shap, use_container_width=True, hide_index=True)
+        st.plotly_chart(style_plotly_figure(fig_shap), width="stretch")
+        st.dataframe(global_shap, width="stretch", hide_index=True)
 
     st.subheader(t("shap_local_heading", lang))
     if preds:
@@ -116,7 +116,7 @@ def _render_forecast_details(
         chosen = next(p for p in preds if p["date"] == day_choice)
         expl = chosen.get("explanation", {})
         st.caption(f"Model Base Value: `{expl.get('base_value')}` -> Predicted: `{chosen['predicted_value']}`")
-        st.dataframe(expl.get("top_factors", []), use_container_width=True, hide_index=True)
+        st.dataframe(expl.get("top_factors", []), width="stretch", hide_index=True)
 
     if st.button("Explain Forecast in Plain Language", key=f"{key_prefix}_explain_btn"):
         summary_res = container.rag_service.summarize_operational_result(

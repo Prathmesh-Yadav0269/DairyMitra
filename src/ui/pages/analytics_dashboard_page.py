@@ -96,7 +96,7 @@ def render_analytics_dashboard_page(
                 markers=True,
                 title="Milk Collection Volume Trend (Actual)",
             )
-            st.plotly_chart(style_plotly_figure(fig), use_container_width=True)
+            st.plotly_chart(style_plotly_figure(fig), width="stretch")
             fig_q = px.line(
                 data["collection_trends"],
                 x="period",
@@ -104,14 +104,14 @@ def render_analytics_dashboard_page(
                 markers=True,
                 title="FAT% and SNF% Quality Trend",
             )
-            st.plotly_chart(style_plotly_figure(fig_q), use_container_width=True)
+            st.plotly_chart(style_plotly_figure(fig_q), width="stretch")
         c_left, c_right = st.columns(2)
         with c_left:
             st.subheader(t("shift_comparison", lang))
-            st.dataframe(data["shift_comparison"], use_container_width=True, hide_index=True)
+            st.dataframe(data["shift_comparison"], width="stretch", hide_index=True)
         with c_right:
             st.subheader(t("milk_type_analysis", lang))
-            st.dataframe(data["milk_type_analysis"], use_container_width=True, hide_index=True)
+            st.dataframe(data["milk_type_analysis"], width="stretch", hide_index=True)
 
         if data["milk_sales_trends"]:
             fig_ms = px.bar(
@@ -120,24 +120,24 @@ def render_analytics_dashboard_page(
                 y="liters",
                 title="Milk Sales Volume Trend (Actual)",
             )
-            st.plotly_chart(style_plotly_figure(fig_ms), use_container_width=True)
+            st.plotly_chart(style_plotly_figure(fig_ms), width="stretch")
 
     with tabs[1]:
         st.subheader(t("farmer_production", lang))
         if data["farmer_production"]:
-            st.dataframe(data["farmer_production"], use_container_width=True, hide_index=True)
+            st.dataframe(data["farmer_production"], width="stretch", hide_index=True)
         else:
             st.info(t("no_records", lang))
 
     with tabs[2]:
         st.subheader(t("feed_consumption_trends", lang))
         if data["feed_trends"]:
-            st.dataframe(data["feed_trends"], use_container_width=True, hide_index=True)
+            st.dataframe(data["feed_trends"], width="stretch", hide_index=True)
         else:
             st.info(t("no_records", lang))
         if data["low_stock_items"]:
             st.warning(t("low_stock_alert", lang))
-            st.dataframe(data["low_stock_items"], use_container_width=True, hide_index=True)
+            st.dataframe(data["low_stock_items"], width="stretch", hide_index=True)
 
     with tabs[3]:
         st.subheader(t("financial_performance", lang))
@@ -149,11 +149,11 @@ def render_analytics_dashboard_page(
                 barmode="group",
                 title="Income vs Expense Trend",
             )
-            st.plotly_chart(style_plotly_figure(fig_fin), use_container_width=True)
-            st.dataframe(data["financial_trends"], use_container_width=True, hide_index=True)
+            st.plotly_chart(style_plotly_figure(fig_fin), width="stretch")
+            st.dataframe(data["financial_trends"], width="stretch", hide_index=True)
         if data["payment_trends"]:
             st.subheader("Farmer Payment Trends")
-            st.dataframe(data["payment_trends"], use_container_width=True, hide_index=True)
+            st.dataframe(data["payment_trends"], width="stretch", hide_index=True)
 
     if st.button("Generate AI Analytics Summary", key="explain_analytics_btn"):
         summary_res = container.rag_service.summarize_operational_result(

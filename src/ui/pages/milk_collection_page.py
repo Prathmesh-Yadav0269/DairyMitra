@@ -168,7 +168,7 @@ def render_milk_collection_page(
                 }
                 for r in records
             ]
-            st.dataframe(rows, use_container_width=True, hide_index=True)
+            st.dataframe(rows, width="stretch", hide_index=True)
 
             if has_permission(verified, Permission.MILK_COLLECTION_CORRECT):
                 eligible = [r for r in records if r["status"] != "VOIDED"]
@@ -266,6 +266,6 @@ def render_milk_collection_page(
                 if not configs:
                     st.info(t("no_records", lang))
                 else:
-                    st.dataframe(humanize_rows(configs), use_container_width=True, hide_index=True)
+                    st.dataframe(humanize_rows(configs), width="stretch", hide_index=True)
             except DairyMitraError as exc:
                 render_safe_error(exc)

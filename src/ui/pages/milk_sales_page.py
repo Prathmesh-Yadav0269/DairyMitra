@@ -131,7 +131,7 @@ def render_milk_sales_page(
                 }
                 for s in sales
             ]
-            st.dataframe(rows, use_container_width=True, hide_index=True)
+            st.dataframe(rows, width="stretch", hide_index=True)
 
             if has_permission(verified, Permission.MILK_SALES_CORRECT):
                 eligible = [s for s in sales if s["status"] != "CANCELLED"]

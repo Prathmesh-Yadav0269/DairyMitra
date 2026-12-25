@@ -64,13 +64,13 @@ def render_financial_reports_page(
 
     st.subheader(t("low_stock_alert", lang))
     if inv["low_stock_items"]:
-        st.dataframe(humanize_rows(inv["low_stock_items"]), use_container_width=True, hide_index=True)
+        st.dataframe(humanize_rows(inv["low_stock_items"]), width="stretch", hide_index=True)
     else:
         st.info("No low-stock items.")
 
     st.subheader("Income & Expense by Category")
     if fin["by_category"]:
-        st.dataframe(humanize_rows(fin["by_category"]), use_container_width=True, hide_index=True)
+        st.dataframe(humanize_rows(fin["by_category"]), width="stretch", hide_index=True)
     else:
         st.info(t("no_records", lang))
 
@@ -87,6 +87,6 @@ def render_financial_reports_page(
             }
             for b in pay["outstanding_farmers"]
         ]
-        st.dataframe(bal_rows, use_container_width=True, hide_index=True)
+        st.dataframe(bal_rows, width="stretch", hide_index=True)
     else:
         st.info("No outstanding farmer balances.")

@@ -111,7 +111,7 @@ def render_inventory_page(container: AppContainer, actor: ActorContext | None, l
                     }
                     for i in items
                 ],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
@@ -154,7 +154,7 @@ def render_inventory_page(container: AppContainer, actor: ActorContext | None, l
             if not movements:
                 st.info(t("no_records", lang))
             else:
-                st.dataframe(humanize_rows(movements), use_container_width=True, hide_index=True)
+                st.dataframe(humanize_rows(movements), width="stretch", hide_index=True)
         except DairyMitraError as exc:
             render_safe_error(exc)
     idx += 1

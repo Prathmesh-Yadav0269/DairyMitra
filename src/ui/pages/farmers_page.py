@@ -114,7 +114,7 @@ def render_farmers_page(container: AppContainer, actor: ActorContext | None, lan
                 }
                 for f in farmers
             ]
-            st.dataframe(rows, use_container_width=True, hide_index=True)
+            st.dataframe(rows, width="stretch", hide_index=True)
 
     with tabs[tab_idx + 1]:
         try:
@@ -221,7 +221,7 @@ def render_farmers_page(container: AppContainer, actor: ActorContext | None, lan
                         }
                         for c in history["collections"]
                     ]
-                    st.dataframe(coll_rows, use_container_width=True, hide_index=True)
+                    st.dataframe(coll_rows, width="stretch", hide_index=True)
                 else:
                     st.info(t("no_records", lang))
             except DairyMitraError as exc:

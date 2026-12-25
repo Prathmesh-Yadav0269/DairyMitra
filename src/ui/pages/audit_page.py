@@ -49,4 +49,4 @@ def render_audit_page(container: AppContainer, actor: ActorContext | None, lang:
         }
         for ev in events
     ]
-    st.dataframe(rows, use_container_width=True, hide_index=True)
+    st.dataframe(rows, width="stretch", hide_index=True)

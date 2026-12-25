@@ -58,7 +58,7 @@ def render_knowledge_assistant_page(
     with c2:
         st.metric(t("ka_loaded_chunks", lang), kb_status.get("total_chunks", 0))
     with c3:
-        if st.button(t("ka_clear_chat", lang), use_container_width=True):
+        if st.button(t("ka_clear_chat", lang), width="stretch"):
             st.session_state[_CHAT_KEY] = []
             st.rerun()
 
@@ -70,7 +70,7 @@ def render_knowledge_assistant_page(
             chain_label = " -> ".join(container.settings.gemini_model_chain) if container.settings.is_gemini_active else "Offline"
             st.caption(f"Corpus Dir: `{container.settings.rag_knowledge_dir}` | Gemini Chain: `{chain_label}`")
             if kb_status.get("documents"):
-                st.dataframe(kb_status["documents"], use_container_width=True, hide_index=True)
+                st.dataframe(kb_status["documents"], width="stretch", hide_index=True)
             if st.button(t("ka_reload_faqs", lang)):
                 try:
                     meta = container.rag_service.reload_knowledge_base(verified)
@@ -83,7 +83,7 @@ def render_knowledge_assistant_page(
     q_cols = st.columns(2)
     selected_prompt: str | None = None
     for idx_q, sq in enumerate(_SUGGESTED_QUESTIONS):
-        if q_cols[idx_q % 2].button(sq, key=f"rag_sq_{idx_q}", use_container_width=True):
+        if q_cols[idx_q % 2].button(sq, key=f"rag_sq_{idx_q}", width="stretch"):
             selected_prompt = sq
 
     for entry in st.session_state[_CHAT_KEY]:

@@ -171,7 +171,7 @@ def render_home_page(container: AppContainer, actor: ActorContext | None, lang: 
                             }
                             for f in fcs
                         ],
-                        use_container_width=True,
+                        width="stretch",
                         hide_index=True,
                     )
                 else:

@@ -98,7 +98,7 @@ def render_finance_page(container: AppContainer, actor: ActorContext | None, lan
         if not txs:
             st.info(t("no_records", lang))
         else:
-            st.dataframe(humanize_rows(txs), use_container_width=True, hide_index=True)
+            st.dataframe(humanize_rows(txs), width="stretch", hide_index=True)
 
             if has_permission(verified, Permission.FINANCE_CORRECT):
                 manual_eligible = [

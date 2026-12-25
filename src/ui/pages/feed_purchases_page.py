@@ -102,7 +102,7 @@ def render_feed_purchases_page(container: AppContainer, actor: ActorContext | No
             if not purchases:
                 st.info(t("no_records", lang))
             else:
-                st.dataframe(humanize_rows(purchases), use_container_width=True, hide_index=True)
+                st.dataframe(humanize_rows(purchases), width="stretch", hide_index=True)
         except DairyMitraError as exc:
             render_safe_error(exc)
     idx += 1
@@ -136,6 +136,6 @@ def render_feed_purchases_page(container: AppContainer, actor: ActorContext | No
             if not all_sup:
                 st.info(t("no_records", lang))
             else:
-                st.dataframe(humanize_rows(all_sup), use_container_width=True, hide_index=True)
+                st.dataframe(humanize_rows(all_sup), width="stretch", hide_index=True)
         except DairyMitraError as exc:
             render_safe_error(exc)

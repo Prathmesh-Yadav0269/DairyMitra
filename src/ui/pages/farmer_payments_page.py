@@ -121,7 +121,7 @@ def render_farmer_payments_page(
                     }
                     for b in all_bal
                 ]
-                st.dataframe(bal_rows, use_container_width=True, hide_index=True)
+                st.dataframe(bal_rows, width="stretch", hide_index=True)
         except DairyMitraError as exc:
             render_safe_error(exc)
     idx += 1
@@ -137,7 +137,7 @@ def render_farmer_payments_page(
         if not payments:
             st.info(t("no_records", lang))
         else:
-            st.dataframe(humanize_rows(payments), use_container_width=True, hide_index=True)
+            st.dataframe(humanize_rows(payments), width="stretch", hide_index=True)
             if has_permission(verified, Permission.FARMER_PAYMENTS_CORRECT):
                 eligible = [p for p in payments if p["status"] != "CANCELLED"]
                 if eligible:

@@ -49,7 +49,7 @@ def render_model_registry_page(
             }
             for m in models
         ],
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
