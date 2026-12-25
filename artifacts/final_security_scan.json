@@ -1,56 +1,35 @@
 {
-  "timestamp": "2026-12-25T13:00:00+05:30",
-  "status": "PASS_WITH_DOCUMENTED_UNPATCHED_UPSTREAM_CVE",
-  "pip_check": "PASS",
-  "static_secret_scan": {
-    "status": "PASS",
-    "files_scanned": 139,
-    "real_secrets": 0,
-    "synthetic_test_fixtures": 6
+  "timestamp_utc": "2026-12-25T07:50:00+00:00",
+  "python_version": "3.11.0",
+  "streamlit_version": "1.69.0",
+  "pillow_version": "13.0.0",
+  "pillow_latest_pypi": "13.0.0",
+  "pyarrow_version": "23.0.1",
+  "pymongo_version": "4.18.3",
+  "pip_check": "No broken requirements found.",
+  "pip_audit": {
+    "total_advisories": 1,
+    "resolved_from_baseline": "82/83",
+    "advisories": [
+      {
+        "package": "pillow",
+        "version": "13.0.0",
+        "id": "CVE-2026-137940",
+        "fix_versions": [],
+        "upstream_status": "No patched release available on PyPI (13.0.0 is latest)",
+        "applicability_and_mitigation": "Affects PIL.ImageMath, which DairyMitra never imports or invokes. Zero st.file_uploader endpoints exist; only trusted local PNG branding assets are read."
+      }
+    ]
   },
-  "git_history_secret_scan": {
-    "status": "PASS",
-    "hits": 0
-  },
-  "dangerous_sinks_count": 0,
   "bandit": {
-    "status": "PASS",
-    "total": 13,
+    "target": "src app.py",
     "high": 0,
     "medium": 0,
     "low": 13
   },
-  "ruff": {
-    "status": "WARNING",
-    "total": 84,
-    "src_unused_imports": 0
-  },
-  "pip_audit": {
-    "status": "1_UNPATCHED_UPSTREAM_ADVISORY",
-    "dependencies_scanned": 107,
-    "advisories_before": 83,
-    "advisories_after": 1,
-    "actionable_advisories_remaining": 0,
-    "resolved_packages": [
-      "dnspython==2.9.2",
-      "pymongo==4.18.3",
-      "python-dotenv==1.2.2",
-      "pytest==9.0.3",
-      "streamlit==1.69.0",
-      "pyarrow==23.0.1",
-      "pillow==13.0.0 (42/43 advisories resolved)",
-      "pip",
-      "setuptools"
-    ],
-    "remaining_unpatched_upstream": [
-      {
-        "package": "pillow",
-        "installed": "13.0.0",
-        "advisory_id": "CVE-2026-137940",
-        "fix_versions": [],
-        "component": "PIL.ImageMath",
-        "exploitability_in_dairymitra": "NOT_USED (0 ImageMath calls, 0 st.file_uploader endpoints, trusted local PNG branding only)"
-      }
-    ]
+  "secret_scan": {
+    "env_tracked_in_git": false,
+    "real_secrets_in_tracked_files": 0,
+    "mongodb_credentials_committed": false
   }
 }

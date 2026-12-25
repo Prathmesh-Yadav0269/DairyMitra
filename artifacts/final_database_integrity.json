@@ -1,38 +1,94 @@
 {
-  "timestamp": "2026-12-25T12:35:00+05:30",
-  "host_mongodb_27017": {
-    "service_status": "Stopped",
-    "start_type": "Manual",
-    "is_windows_admin": false,
-    "auth_enabled": false,
-    "replica_set_enabled": false,
-    "blocker": "Windows Administrator elevation required to edit Program Files mongod.cfg and manage Windows service (Issue #2 OPEN)."
-  },
-  "driver_hardening_verified": {
-    "test": "tests/test_database.py::test_mongo_client_hardened_options_and_reconnect",
-    "status": "PASS",
-    "connectTimeoutMS": 5000,
-    "serverSelectionTimeoutMS": 5000,
-    "socketTimeoutMS": 20000,
-    "maxPoolSize": 50,
-    "retryWrites": true,
-    "tz_aware": true
-  },
-  "isolated_auth_least_privilege": {
-    "status": "PASS",
-    "unauth_rejected": true,
-    "dairymitra_app_ping": "healthy",
-    "other_db_denied": true
-  },
-  "isolated_rs0_and_standalone": {
-    "status": "PASS",
-    "passed": 13,
-    "failed": 0,
-    "acid_rollback": "PASS",
-    "standalone_compensation_orphans": 0,
-    "decimal_50_entry_reconciliation": "PASS",
-    "concurrent_payout_write_skew": "PASS",
-    "bson_backup_restore_16_cols": "PASS",
-    "reconnect_after_close": "PASS"
+  "timestamp_utc": "2026-12-25T07:50:00+00:00",
+  "deployment_mode": "docker_compose_mongo_8_2_rs0_auth",
+  "container_name": "dairymitra-mongo-rs0",
+  "endpoint": "127.0.0.1:27017",
+  "replica_set": "rs0",
+  "overall_pass": true,
+  "checks": {
+    "container_health": {
+      "status": "healthy",
+      "volumes": [
+        "dairymitra_dairymitra_mongo_data",
+        "dairymitra_dairymitra_mongo_keyfile"
+      ],
+      "pass": true
+    },
+    "unauthenticated_rejected": {
+      "pass": true
+    },
+    "replica_set_and_auth": {
+      "health_status": "healthy",
+      "effective_db": "dairymitra_demo_db",
+      "setName": "rs0",
+      "isWritablePrimary": true,
+      "hosts": [
+        "127.0.0.1:27017"
+      ],
+      "transactions_supported": true,
+      "app_user_live_db_readable": true,
+      "other_db_denied": true,
+      "admin_priv_denied": true,
+      "pass": true
+    },
+    "app_connectivity_and_seed": {
+      "database": "dairymitra_demo_db",
+      "collections": 16,
+      "total_indexes": 72,
+      "demo_farmers": 10,
+      "demo_collections": 100,
+      "pass": true
+    },
+    "transactions_and_concurrency": {
+      "acid_commit": true,
+      "acid_rollback": true,
+      "payable_tested": "8385.72",
+      "outstanding_after_payout": "0.00",
+      "concurrent_payout_attempts": 4,
+      "concurrent_payout_successes": 1,
+      "outcomes": [
+        "SUCCESS",
+        "REJECTED:ValidationError",
+        "REJECTED:ValidationError",
+        "REJECTED:ValidationError"
+      ],
+      "pass": true
+    },
+    "db_restart_persistence": {
+      "primary_recovered": true,
+      "marker_survived": true,
+      "pass": true
+    },
+    "app_start_and_restart": {
+      "first_start_health_ok": true,
+      "restart_health_ok": true,
+      "pass": true
+    },
+    "backup_and_isolated_restore": {
+      "collections_verified": 16,
+      "non_empty_collections_verified": 4,
+      "total_documents_verified": 226,
+      "collection_counts": {
+        "audit_logs": 113,
+        "farmer_payments": 0,
+        "farmers": 10,
+        "feed_purchases": 0,
+        "feed_sales": 0,
+        "financial_transactions": 0,
+        "inventory_items": 0,
+        "milk_collections": 100,
+        "milk_rate_configs": 3,
+        "milk_sales": 0,
+        "ml_forecasts": 0,
+        "ml_models": 0,
+        "sessions": 0,
+        "stock_movements": 0,
+        "suppliers": 0,
+        "users": 0
+      },
+      "counts_match_100pct": true,
+      "temp_restore_db_dropped": true,
+      "pass": true
+    }
   }
 }

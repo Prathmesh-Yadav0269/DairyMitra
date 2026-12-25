@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-25T13:06:00+05:30",
+  "timestamp": "2026-12-25T13:20:00+05:30",
   "stack_versions": {
     "python": "3.11.0",
     "streamlit": "1.69.0",
@@ -8,20 +8,58 @@
     "pymongo": "4.18.3",
     "dnspython": "2.9.2",
     "python_dotenv": "1.2.2",
-    "pytest": "9.0.3"
+    "pytest": "9.0.3",
+    "mongodb_docker_image": "mongo:8.2"
   },
   "verdicts": {
     "technical_quality": "PASS",
-    "database_security_and_production_readiness": "NOT_READY",
+    "database_security_and_local_deployment_readiness": "PASS",
     "security_and_dependency_readiness": "PASS_WITH_DOCUMENTED_UNPATCHED_UPSTREAM_CVE",
     "ui_and_responsive_readiness": "PASS",
     "github_release_readiness": "READY",
     "resume_readiness": "READY_WITH_QUALIFICATIONS"
   },
-  "pytest_local": { "status": "PASS", "passed": 115, "failed": 0, "skipped": 0, "duration_seconds": 35.66 },
-  "pytest_fresh_github_clone": { "status": "PASS", "passed": 115, "failed": 0, "skipped": 0, "duration_seconds": 68.41, "has_license": true, "has_env": false },
-  "isolated_mongodb_rs0_and_standalone": { "status": "PASS", "passed": 13, "failed": 0, "skipped": 0, "duration_seconds": 26 },
-  "isolated_mongodb_auth": { "status": "PASS", "unauth_rejected": true, "app_user_ping": "healthy", "other_db_denied": true },
+  "pytest_local": {
+    "status": "PASS",
+    "passed": 115,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 21.72
+  },
+  "pytest_fresh_github_clone": {
+    "status": "PASS",
+    "passed": 115,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 68.41,
+    "has_license": true,
+    "has_env": false
+  },
+  "live_docker_mongodb_rs0_auth": {
+    "status": "PASS",
+    "container": "dairymitra-mongo-rs0",
+    "endpoint": "127.0.0.1:27017",
+    "replica_set": "rs0",
+    "is_writable_primary": true,
+    "unauth_rejected": true,
+    "other_db_denied": true,
+    "admin_priv_denied": true,
+    "transactions_supported": true,
+    "concurrent_payout_guard": "1/4 succeeded, 3/4 ValidationError",
+    "db_restart_persistence": true,
+    "app_start_and_restart_health_ok": true,
+    "backup_and_isolated_restore_100pct": true,
+    "collections_verified": 16,
+    "documents_verified": 226,
+    "evidence_artifact": "artifacts/final_database_integrity.json"
+  },
+  "isolated_mongodb_rs0_and_standalone": {
+    "status": "PASS",
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 26
+  },
   "playwright_all21_3vp": {
     "streamlit_version": "1.69.0",
     "startup_ms": 3273,
@@ -33,5 +71,16 @@
     "console_errors": 0,
     "deprecated_use_container_width_remaining": 0,
     "matrix_artifact": "artifacts/final_responsive_matrix.json"
+  },
+  "security_scan": {
+    "pip_check": "PASS",
+    "pip_audit_advisories": 1,
+    "pip_audit_resolved": "82/83",
+    "unpatched_upstream_cve": "CVE-2026-137940 (pillow 13.0.0, fix_versions=[], PIL.ImageMath unused)",
+    "bandit_high": 0,
+    "bandit_medium": 0,
+    "bandit_low": 13,
+    "secrets_in_git": 0,
+    "evidence_artifact": "artifacts/final_security_scan.json"
   }
 }

@@ -11,23 +11,51 @@ services:
     image: mongo:8.2
     container_name: dairymitra-mongo-rs0
     restart: unless-stopped
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--auth", "--keyFile", "/etc/mongo-keyfile/rs.key"]
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -euo pipefail
+        mkdir -p /etc/mongo-keyfile
+        if [ ! -f /etc/mongo-keyfile/rs.key ]; then
+          openssl rand -base64 756 | tr -d '\n' > /etc/mongo-keyfile/rs.key
+        fi
+        chown 999:999 /etc/mongo-keyfile/rs.key
+        chmod 400 /etc/mongo-keyfile/rs.key
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --auth --keyFile /etc/mongo-keyfile/rs.key
     ports:
       - "127.0.0.1:27017:27017"
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?Set MONGO_ROOT_USER in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASS:?Set MONGO_ROOT_PASS in .env}
+    volumes:
+      - dairymitra_mongo_data:/data/db
+      - dairymitra_mongo_keyfile:/etc/mongo-keyfile
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  mongo-init:
+    image: mongo:8.2
+    container_name: dairymitra-mongo-init
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: "no"
+    environment:
+      MONGO_HOST: mongodb:27017
+      MONGO_RS_ADVERTISED_HOST: 127.0.0.1:27017
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?Set MONGO_ROOT_USER in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASS:?Set MONGO_ROOT_PASS in .env}
       MONGO_APP_USER: ${MONGO_APP_USER:-dairymitra_app}
       MONGO_APP_PASS: ${MONGO_APP_PASS:?Set MONGO_APP_PASS in .env}
     volumes:
-      - dairymitra_mongo_data:/data/db
-      - ./scripts/mongo-init-rs.sh:/docker-entrypoint-initdb.d/01-init-rs.sh:ro
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
+      - ./scripts/mongo-init-rs.sh:/scripts/mongo-init-rs.sh:ro
+    entrypoint: ["/bin/bash", "/scripts/mongo-init-rs.sh"]
 
 volumes:
   dairymitra_mongo_data:
+  dairymitra_mongo_keyfile:

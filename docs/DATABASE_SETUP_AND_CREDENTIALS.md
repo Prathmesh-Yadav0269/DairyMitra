@@ -2,23 +2,31 @@
 
 **Important:** Never confuse these three completely separate credentials:
 
-| Credential | Purpose | Storage Location | Current Local Status |
+| Credential | Purpose | Storage Location | Active Deployment Status |
 |---|---|---|---|
-| **1. MongoDB Database Credentials** | Authenticates `MongoClient` to MongoDB server | `.env` (`MONGODB_URI`, gitignored) | **Not enabled** (`mongod.cfg` `#security:` commented out; requires Windows Administrator elevation to modify) |
+| **1. MongoDB Database Credentials** | Authenticates `MongoClient` to MongoDB server | `.env` (`MONGODB_URI`, `MONGO_ROOT_*`, `MONGO_APP_*`, gitignored) | **ACTIVE & VERIFIED** via Docker Compose `mongo:8.2` (`rs0` + `--auth` + `--keyFile` on `127.0.0.1:27017`) |
 | **2. DairyMitra Application Admin Login** | Authenticates human operator into Streamlit UI (`users` collection, `bcrypt` hashed) | MongoDB `users` collection (`dairymitra_db` / `dairymitra_demo_db`) | Bootstrapped (`prathmesh`, role `ADMIN`) |
 | **3. Google Gemini API Key** | Authenticates backend RAG/summaries to Google Gemini API | `.env` (`GEMINI_API_KEY`, gitignored) | Configured (`PRESENT`); `GEMINI_ENABLED=false` forces offline mode |
 
 ---
 
-## 1. Current Local MongoDB Status (Verified 2026-12-25)
-- **Engine:** MongoDB Server `8.2.3` (`C:\Program Files\MongoDB\Server\8.2\bin\mongod.exe`)
-- **Config File:** `C:\Program Files\MongoDB\Server\8.2\bin\mongod.cfg`
-- **Service Status:** Windows service `MongoDB` (`StartType: Manual`, currently `Stopped`).
-- **Authentication:** **Disabled** (`#security:` commented out). **No database username or password is currently configured.**
-- **Replica Set:** **Disabled / Standalone** (`#replication:` commented out).
-- **Elevation Blocker:** Master Prompt 2 ran in a non-Administrator shell (`IS_WINDOWS_ADMIN=False`), so modifying `C:\Program Files\MongoDB\Server\8.2\bin\mongod.cfg` or restarting the Windows `MongoDB` service was **blocked by OS permissions** (zero silent bypasses or unsafe workarounds attempted).
-- **Application Driver Hardening Applied (`src/db/connection.py`):** Explicit `connectTimeoutMS=5000`, `serverSelectionTimeoutMS=5000`, `socketTimeoutMS=20000`, `maxPoolSize=50`, `retryWrites=True`, `tz_aware=True` (verified in `tests/test_database.py::test_mongo_client_hardened_options_and_reconnect`, `10/10 PASS`).
-- **Isolated `--auth` Least-Privilege Verification (`127.0.0.1:27019`, disposable):** Verified `UNAUTH_REJECTED=True`, `dairymitra_app` (`readWrite` scoped to single DB) `ping=healthy`, index creation + app login `PASS`, and cross-DB write `OTHER_DB_DENIED=True`.
+## 1. Active Hardened Docker MongoDB Deployment (Verified 2026-12-25)
+- **Container:** `dairymitra-mongo-rs0` (`mongo:8.2`, Docker Engine `29.10.1`, Linux containers)
+- **Endpoint:** `127.0.0.1:27017`
+- **Replica Set:** `rs0` (`isWritablePrimary=true`, multi-document ACID transactions enabled)
+- **Authentication:** **ENABLED** (`--auth` + persistent auto-generated `--keyFile /etc/mongo-keyfile/rs.key` with mode `400`, owned by `mongodb:mongodb`)
+- **Persistent Volumes:** `dairymitra_dairymitra_mongo_data` (`/data/db`) and `dairymitra_dairymitra_mongo_keyfile` (`/etc/mongo-keyfile`)
+- **Least-Privilege Application User:** `dairymitra_app` (`readWrite` scoped ONLY to `dairymitra_db` and `dairymitra_demo_db`)
+- **Verified Live Checks (`artifacts/final_database_integrity.json`):**
+  1. Container healthy + persistent volumes attached (`PASS`).
+  2. Unauthenticated access rejected (`OperationFailure`, `PASS`).
+  3. Replica set `rs0` PRIMARY + `supports_transactions()=True` (`PASS`).
+  4. Least-privilege verified: unauthorized DB write denied (`OTHER_DB_DENIED=True`), `admin` user management denied (`ADMIN_PRIV_DENIED=True`), authorized DB access succeeds (`PASS`).
+  5. DairyMitra app connectivity + `72` indexes + deterministic demo seed (`10` farmers, `100` milk collections) (`PASS`).
+  6. Multi-document ACID commit/rollback + 4-way concurrent farmer payout guard (`1/4` succeeded, `3/4` rejected with `ValidationError`, `0.00` remaining balance) (`PASS`).
+  7. Database container restart persistence verified (`PASS`).
+  8. Streamlit app start & restart `/_stcore/health` verified (`PASS`).
+  9. `mongodump` + isolated `mongorestore` verified 100% document count match across all `16` collections (`226` documents) and temporary restore DB dropped cleanly (`PASS`).
 
 ---
 
@@ -29,51 +37,27 @@
 
 ---
 
-## 3. Owner Procedure — Enable Least-Privilege MongoDB Auth & Single-Node `rs0` (Run in Administrator PowerShell)
-
-### Step A — Start MongoDB & Create Least-Privilege Users (Before Enabling Auth)
-1. Open **PowerShell as Administrator**:
-   ```powershell
-   Start-Service MongoDB
+## 3. Reproducible Docker Compose Deployment (`docker-compose.mongodb.yml`)
+1. Set strong random credentials in local gitignored `.env` (never commit):
+   ```env
+   MONGO_ROOT_USER=dairymitra_root
+   MONGO_ROOT_PASS=<STRONG_RANDOM_PASSWORD>
+   MONGO_APP_USER=dairymitra_app
+   MONGO_APP_PASS=<STRONG_RANDOM_PASSWORD>
+   MONGODB_URI=mongodb://dairymitra_app:<URL_ENCODED_APP_PASSWORD>@127.0.0.1:27017/?authSource=admin&replicaSet=rs0
+   MONGODB_DB_NAME=dairymitra_db
+   DEMO_MODE=false
+   DEMO_DB_NAME=dairymitra_demo_db
    ```
-2. Create an administrative user (`mongo_admin` in `admin`) **first** so you never lock yourself out, then create a least-privilege application user (`dairymitra_app`) scoped ONLY to `dairymitra_db` and `dairymitra_demo_db`:
-   ```python
-   # Run locally with a strong random password generated via Python secrets.token_urlsafe(24)
-   # Never paste passwords into Git, logs, or chat.
-   from pymongo import MongoClient
-   import secrets
-
-   admin_pwd = secrets.token_urlsafe(24)
-   app_pwd = secrets.token_urlsafe(24)
-   c = MongoClient("mongodb://127.0.0.1:27017/?directConnection=true")
-   c["admin"].command("createUser", "mongo_admin", pwd=admin_pwd, roles=[{"role": "userAdminAnyDatabase", "db": "admin"}, {"role": "clusterAdmin", "db": "admin"}])
-   c["admin"].command("createUser", "dairymitra_app", pwd=app_pwd, roles=[{"role": "readWrite", "db": "dairymitra_db"}, {"role": "readWrite", "db": "dairymitra_demo_db"}])
-   # Save app_pwd directly into your local gitignored .env (MONGODB_URI) and store admin_pwd in your password manager.
+2. Start the hardened replica set and one-shot initializer:
+   ```bash
+   docker compose -f docker-compose.mongodb.yml up -d
+   docker compose -f docker-compose.mongodb.yml ps -a
    ```
+3. `dairymitra-mongo-init` automatically initiates `rs0`, waits for `PRIMARY`, and idempotently creates the least-privilege `MONGO_APP_USER`.
 
-### Step B — Enable Auth & Single-Node Replica Set (`rs0`) in `mongod.cfg`
-Edit `C:\Program Files\MongoDB\Server\8.2\bin\mongod.cfg` (as Administrator):
-```yaml
-security:
-  authorization: enabled
-replication:
-  replSetName: rs0
-```
-Restart service and initiate `rs0`:
-```powershell
-Restart-Service MongoDB
-# Then run rs.initiate({_id: "rs0", members: [{_id: 0, host: "127.0.0.1:27017"}]}) authenticated as mongo_admin.
-```
+---
 
-### Step C — Update Local `.env` (Never Commit)
-```env
-MONGODB_URI=mongodb://dairymitra_app:<URL_ENCODED_APP_PASSWORD>@127.0.0.1:27017/?authSource=admin&replicaSet=rs0
-MONGODB_DB_NAME=dairymitra_db
-DEMO_MODE=false
-DEMO_DB_NAME=dairymitra_demo_db
-```
-## 4. Reproducible Docker Compose Alternative (`docker-compose.mongodb.yml`)
-For local/staging deployments where Docker Desktop is running, use the provided `docker-compose.mongodb.yml` and `scripts/mongo-init-rs.sh` (single-node `rs0` + `--auth` + persistent volume + healthcheck, reading `MONGO_ROOT_USER`, `MONGO_ROOT_PASS`, `MONGO_APP_USER`, `MONGO_APP_PASS` solely from local ignored `.env`).
-*(Note: Docker CLI `29.10.1` is installed on this host, but the Docker Desktop Linux engine daemon was not running during execution, and `IS_WINDOWS_ADMIN=False` prevented modifying host `mongod.cfg`; therefore Issue #2 remains honestly OPEN until the owner starts Docker Desktop, runs the Administrator PowerShell steps above, or connects an authorized MongoDB Atlas cluster.)*
-
-For hosted production, use **MongoDB Atlas** (TLS + SCRAM auth + 3-node replica set + automated point-in-time backups).
+## 4. Optional Host Windows Service / Hosted Production Notes
+- The legacy host Windows `MongoDB` service (`StartType: Manual`, `Stopped`) was left untouched so existing host data files remain completely safe.
+- For hosted production deployments, use **MongoDB Atlas** (TLS + SCRAM auth + 3-node replica set + VPC/IP allowlist + automated point-in-time backups).
