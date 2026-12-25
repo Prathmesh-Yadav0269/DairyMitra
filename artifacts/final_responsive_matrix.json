@@ -1,9 +1,42 @@
 {
-  "timestamp": "2026-12-25T12:48:00+05:30",
-  "overall_status": "PASS",
-  "cells_passed": 9,
-  "cells_total": 9,
-  "matrix": {
+  "timestamp": "2026-12-25T13:05:00+05:30",
+  "streamlit_version": "1.69.0",
+  "overall_status": "FAIL",
+  "lang_viewport_cells_passed": 9,
+  "lang_viewport_cells_total": 9,
+  "page_viewport_checks_passed": 63,
+  "page_viewport_checks_total": 63,
+  "page_viewport_failures": [],
+  "console_errors_count": 0,
+  "ka_offline_mr_faq": "FAIL",
+  "rbac_5_roles": {
+    "ADMIN": {
+      "actual": 20,
+      "expected": 20,
+      "status": "PASS"
+    },
+    "MANAGER": {
+      "actual": 19,
+      "expected": 19,
+      "status": "PASS"
+    },
+    "ACCOUNTANT": {
+      "actual": 18,
+      "expected": 18,
+      "status": "PASS"
+    },
+    "OPERATOR_STAFF": {
+      "actual": 14,
+      "expected": 14,
+      "status": "PASS"
+    },
+    "VIEWER": {
+      "actual": 16,
+      "expected": 16,
+      "status": "PASS"
+    }
+  },
+  "lang_viewport_matrix": {
     "desktop_1366x1150": {
       "en": {
         "login_pass": true,
@@ -74,45 +107,573 @@
       }
     }
   },
-  "extra_checks": {
-    "all_20_auth_pages": {
+  "page_viewport_matrix": [
+    {
+      "page": "login",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "UNAUTHENTICATED",
       "status": "PASS",
-      "failures": []
+      "no_overflow": true,
+      "exception": false
     },
-    "ka_offline_mr_faq": {
-      "status": "PASS"
-    },
-    "rbac_5_roles": {
-      "ADMIN": {
-        "actual": 20,
-        "expected": 20,
-        "status": "PASS"
-      },
-      "MANAGER": {
-        "actual": 19,
-        "expected": 19,
-        "status": "PASS"
-      },
-      "ACCOUNTANT": {
-        "actual": 18,
-        "expected": 18,
-        "status": "PASS"
-      },
-      "OPERATOR_STAFF": {
-        "actual": 14,
-        "expected": 14,
-        "status": "PASS"
-      },
-      "VIEWER": {
-        "actual": 16,
-        "expected": 16,
-        "status": "PASS"
-      }
-    },
-    "console_errors": {
-      "count": 0,
+    {
+      "page": "login",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "UNAUTHENTICATED",
       "status": "PASS",
-      "sample": []
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "login",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "UNAUTHENTICATED",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "home",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "home",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "home",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "farmers",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "farmers",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "farmers",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "milk_collections",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "milk_collections",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "milk_collections",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "milk_sales",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "milk_sales",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "milk_sales",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "reports",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "reports",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "reports",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "inventory",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "inventory",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "inventory",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "feed_purchases",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "feed_purchases",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "feed_purchases",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "feed_sales",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "feed_sales",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "feed_sales",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "farmer_payments",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "farmer_payments",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "farmer_payments",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "finance",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "finance",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "finance",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "financial_reports",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "financial_reports",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "financial_reports",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "analytics",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "analytics",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "analytics",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "forecasting",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "forecasting",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "forecasting",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "models",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "models",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "models",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "simulations",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "simulations",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "simulations",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "ai_recommendations",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "ai_recommendations",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "ai_recommendations",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "anomaly_detection",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "anomaly_detection",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "anomaly_detection",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "knowledge_assistant",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "knowledge_assistant",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "knowledge_assistant",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "users",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "users",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "users",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "audit",
+      "viewport": "desktop_1366x1150",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "audit",
+      "viewport": "tablet_768x1024",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
+    },
+    {
+      "page": "audit",
+      "viewport": "mobile_360x800",
+      "language": "en",
+      "role": "ADMIN",
+      "status": "PASS",
+      "no_overflow": true,
+      "exception": false
     }
-  }
+  ]
 }

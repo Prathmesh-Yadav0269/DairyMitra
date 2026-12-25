@@ -1,48 +1,34 @@
 {
-  "timestamp": "2026-12-25T12:37:00+05:30",
+  "timestamp": "2026-12-25T13:06:00+05:30",
+  "stack_versions": {
+    "python": "3.11.0",
+    "streamlit": "1.69.0",
+    "pillow": "13.0.0",
+    "pyarrow": "23.0.1",
+    "pymongo": "4.18.3",
+    "dnspython": "2.9.2",
+    "python_dotenv": "1.2.2",
+    "pytest": "9.0.3"
+  },
   "verdicts": {
-    "github_release_readiness": "READY_WITH_OPEN_ISSUES",
     "technical_quality": "PASS",
-    "security_readiness": "PASS_WITH_OPEN_ADVISORIES",
-    "database_production_readiness": "NOT_READY",
+    "database_security_and_production_readiness": "NOT_READY",
+    "security_and_dependency_readiness": "PASS_WITH_DOCUMENTED_UNPATCHED_UPSTREAM_CVE",
     "ui_and_responsive_readiness": "PASS",
+    "github_release_readiness": "READY",
     "resume_readiness": "READY_WITH_QUALIFICATIONS"
   },
-  "pytest": {
-    "status": "PASS",
-    "collected": 115,
-    "passed": 115,
-    "failed": 0,
-    "skipped": 0,
-    "duration_seconds": 29.56
-  },
-  "isolated_mongodb_rs0_and_standalone": {
-    "status": "PASS",
-    "passed": 13,
-    "failed": 0,
-    "skipped": 0,
-    "performance_ms": {
-      "50_milk_collections_ms": 556.9,
-      "farmer_balance_query_ms": 6.4,
-      "concurrent_payout_race_ms": 36.8,
-      "ml_train_forecast_ms": 513.0
-    }
-  },
-  "isolated_mongodb_auth": {
-    "status": "PASS",
-    "unauth_rejected": true,
-    "app_user_ping": "healthy",
-    "app_login_ok": true,
-    "other_db_denied": true
-  },
-    "playwright_3viewport_e2e": {
-    "status": "PASS",
-    "cells_passed": 9,
-    "cells_total": 9,
-    "startup_ms": 3276,
-    "viewports": ["1366x1150", "768x1024", "360x800"],
-    "languages": ["en", "hi", "mr"],
-    "pages_zero_exceptions": 21,
+  "pytest_local": { "status": "PASS", "passed": 115, "failed": 0, "skipped": 0, "duration_seconds": 35.66 },
+  "pytest_fresh_github_clone": { "status": "PASS", "passed": 115, "failed": 0, "skipped": 0, "duration_seconds": 68.41, "has_license": true, "has_env": false },
+  "isolated_mongodb_rs0_and_standalone": { "status": "PASS", "passed": 13, "failed": 0, "skipped": 0, "duration_seconds": 26 },
+  "isolated_mongodb_auth": { "status": "PASS", "unauth_rejected": true, "app_user_ping": "healthy", "other_db_denied": true },
+  "playwright_all21_3vp": {
+    "streamlit_version": "1.69.0",
+    "startup_ms": 3273,
+    "lang_viewport_cells_passed": 9,
+    "lang_viewport_cells_total": 9,
+    "page_viewport_checks_passed": 63,
+    "page_viewport_checks_total": 63,
     "rbac_roles_verified": 5,
     "console_errors": 0,
     "deprecated_use_container_width_remaining": 0,

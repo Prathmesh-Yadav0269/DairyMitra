@@ -1,30 +1,32 @@
-# DairyMitra — Final Project Status & Verdicts
+# DairyMitra — Final Completion & Release Status Report
 
 **Date:** 2026-12-25  
 **Repository:** `https://github.com/Prathmesh-Yadav0269/DairyMitra`  
-**Branch (Current Default):** `release/v2.0-verified`  
-**Stack:** Python 3.11 · Streamlit 1.54.0 · MongoDB 8.2.3 (`pymongo 4.18.3`) · Scikit-learn 1.6.1 · SHAP 0.49.1 · Plotly 5.18.0 · Google Gemini (`google-genai 1.75.0`)
+**Default Branch:** `main` (preserved release branch: `release/v2.0-verified`)  
+**Stack Preserved:** Python `3.11.0` · Streamlit `1.69.0` · Pillow `13.0.0` · PyArrow `23.0.1` · MongoDB `8.2.3` (`pymongo 4.18.3`) · Scikit-learn `1.6.1` · SHAP `0.49.1` · Plotly `5.18.0` · Google Gemini (`google-genai 1.75.0`)
 
 ---
 
-## Final Acceptance Verdicts
+## 1. Issue Disposition — 5 Closed, 1 Open (External Host Elevation Blocker Only)
 
-| Category | Verdict | Summary |
+| Issue | Title | Verified Commit | Final Status | Evidence / Blocker |
+|---|---|---|---|---|
+| [#1](https://github.com/Prathmesh-Yadav0269/DairyMitra/issues/1) | Test isolation & `.env` leakage | `dbbc337` | **CLOSED** | `GEMINI_ENABLED` + `_env_file=None`; `115/115` pytest + Playwright PASS |
+| [#2](https://github.com/Prathmesh-Yadav0269/DairyMitra/issues/2) | Database hardening | `d4e0a1a`, `86109eb` | **OPEN** | `MongoClient` hardened, `docker-compose.mongodb.yml` + `scripts/mongo-init-rs.sh` added, isolated `--auth` & `rs0` `13/13` PASS. **External blocker:** host Windows `MongoDB` requires Administrator elevation (`IS_WINDOWS_ADMIN=False`) and Docker Desktop Linux engine daemon is stopped. |
+| [#3](https://github.com/Prathmesh-Yadav0269/DairyMitra/issues/3) | Auth & user admin (`change_password`, `reset_password`, `unlock_user`) | `dbbc337` | **CLOSED** | Implemented w/ bcrypt, RBAC, session revocation, audit logs; `115/115` pytest PASS |
+| [#4](https://github.com/Prathmesh-Yadav0269/DairyMitra/issues/4) | GitHub release readiness & `LICENSE` | `63df77d`, `13837d9` | **CLOSED** | Conservative **All Rights Reserved** root `LICENSE` added (preserving Sakshi Pawar attribution), `0` hardcoded local paths, `0` secrets, `main` pushed & set as GitHub default branch (`release/v2.0-verified` preserved), fresh GitHub clone `115/115` pytest PASS |
+| [#5](https://github.com/Prathmesh-Yadav0269/DairyMitra/issues/5) | Security & dependency audit | `ba23cfa`, `92f2b97`, `1bbbcf3` | **CLOSED** | **82 of 83** advisories (100% of fixable CVEs) resolved via `streamlit==1.69.0`, `pillow==13.0.0`, `pyarrow==23.0.1`, `pymongo==4.18.3`, `dnspython==2.9.2`, `python-dotenv==1.2.2`, `pytest==9.0.3`. Sole remaining CVE (`CVE-2026-137940` in `pillow 13.0.0`) has `fix_versions=[]` upstream and affects unused `PIL.ImageMath` (`0` `st.file_uploader` endpoints). `bandit 0 HIGH/MED`, `0` real secrets. |
+| [#6](https://github.com/Prathmesh-Yadav0269/DairyMitra/issues/6) | UI, Streamlit deprecations & responsive quality | `fa4811c` | **CLOSED** | `55/55` `use_container_width` migrated to `width="stretch"` (`0` remaining); **63/63** page-viewport checks (`21` pages × `3` viewports) + **9/9** lang-viewport cells + **5/5** RBAC + `0` console errors on `streamlit==1.69.0` |
+
+---
+
+## 2. Independent Final Verdicts
+
+| Dimension | Verdict | Evidence |
 |---|---|---|
-| **A. GitHub Release Readiness** | **READY WITH OPEN ISSUES** | `release/v2.0-verified` pushed cleanly (`0` secrets, `0` hardcoded local paths, Sakshi Pawar attribution preserved); `LICENSE` decision pending (Issue #4 OPEN). |
-| **B. Technical Quality** | **PASS** | `115/115` `pytest`, `13/13` isolated `rs0`+standalone DB/ML/finance, isolated `--auth` least-privilege `PASS`, `17/17` 3-viewport × 3-language Playwright E2E, `0` remaining `use_container_width` calls. |
-| **C. Security Readiness** | **PASS WITH OPEN ADVISORIES** | `0` real secrets (static + Git history), `0` HIGH/MEDIUM `bandit`, `7/9` vulnerable packages upgraded & verified; `2` major-version-blocked packages (`pillow`, `pyarrow`) tracked openly in Issue #5. |
-| **D. Database Production Readiness** | **NOT READY** | Driver hardened & isolated `rs0`/`--auth` verified, but host Windows `MongoDB` (`27017`) is standalone & unauthenticated (`IS_WINDOWS_ADMIN=False` elevation blocker, Issue #2 OPEN); production requires MongoDB Atlas / 3-node `rs0` + auth + TLS + automated backups. |
-| **E. UI & Responsive Readiness** | **PASS** | `55/55` deprecated `use_container_width` calls migrated to `width="stretch"`; Playwright `17/17 PASS` across `1366×1150`, `768×1024`, and `360×800` in English, Hindi, and Marathi with `0` overflow, `0` exceptions, `0` console errors (Issue #6 CLOSED). |
-| **F. Resume Readiness** | **READY WITH QUALIFICATIONS** | Truthful, evidence-backed ATS bullets prepared in `docs/RESUME_PROJECT_DESCRIPTION.md` preserving original attribution and avoiding unverified production/user claims. |
-
----
-
-## Four Issue-Specific Commits
-
-| Issue | Commit SHA | GitHub Link | Final Status |
-|---|---|---|---|
-| #2 (Database Hardening) | `d4e0a1a9048d01d8b91e917947467230f457a95d` | https://github.com/Prathmesh-Yadav0269/DairyMitra/commit/d4e0a1a9048d01d8b91e917947467230f457a95d | **OPEN** (Host Windows Admin elevation required for `mongod.cfg` auth + `rs0`) |
-| #4 (GitHub Release Readiness) | `63df77d76cc28f5824c46e13862940fa83d73bd0` | https://github.com/Prathmesh-Yadav0269/DairyMitra/commit/63df77d76cc28f5824c46e13862940fa83d73bd0 | **OPEN** (Pending owner `LICENSE` decision) |
-| #5 (Security & Dependency Audit) | `ba23cfa05970285a290a64a02a096e7d9de21933` | https://github.com/Prathmesh-Yadav0269/DairyMitra/commit/ba23cfa05970285a290a64a02a096e7d9de21933 | **OPEN** (`2` major-version-blocked packages: `pillow 12.3.0`, `pyarrow 19.0.1`) |
-| #6 (UI, Streamlit & Responsive Quality) | `fa4811c17a6f565dac0a97f1d9ba8da778d98c61` | https://github.com/Prathmesh-Yadav0269/DairyMitra/commit/fa4811c17a6f565dac0a97f1d9ba8da778d98c61 | **CLOSED** (`55/55` migrated + `17/17` 3-viewport E2E PASS) |
+| **Technical Quality** | **PASS** | `115/115` pytest (local + fresh GitHub clone), `13/13` `rs0`+standalone DB/finance/ML, isolated `--auth` least-privilege `PASS` |
+| **Database Security & Production Readiness** | **NOT READY** | Driver + Docker `rs0`+`--auth` config ready, but host Windows MongoDB is standalone/unauthenticated (`IS_WINDOWS_ADMIN=False`, Docker Desktop stopped — Issue #2 OPEN) |
+| **Security / Dependency Readiness** | **PASS WITH DOCUMENTED UPSTREAM CVE** | `82/83` advisories fixed; `1` unpatched upstream `CVE-2026-137940` (`PIL.ImageMath`, `fix_versions=[]`, not used); `bandit 0 HIGH/MED`; `0` real secrets |
+| **UI & Responsive Readiness** | **PASS** | `63/63` page-viewport checks (`21` pages × `1366×1150`, `768×1024`, `360×800`), `9/9` EN/HI/MR cells, `5/5` RBAC, `0` overflow, `0` console errors |
+| **GitHub Release Readiness** | **READY** | `main` default branch + `release/v2.0-verified` synced, `LICENSE` added, attribution preserved, `0` secrets, fresh clone `115/115` pytest PASS |
+| **Resume Readiness** | **READY WITH QUALIFICATIONS** | Truthful ATS bullets in `docs/RESUME_PROJECT_DESCRIPTION.md` (original attribution preserved, zero invented metrics) |
