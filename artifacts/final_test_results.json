@@ -35,17 +35,17 @@
     "app_login_ok": true,
     "other_db_denied": true
   },
-  "playwright_3viewport_e2e": {
+    "playwright_3viewport_e2e": {
     "status": "PASS",
-    "passed": 17,
-    "failed": 0,
-    "skipped": 0,
-    "startup_ms": 4789,
+    "cells_passed": 9,
+    "cells_total": 9,
+    "startup_ms": 3276,
     "viewports": ["1366x1150", "768x1024", "360x800"],
     "languages": ["en", "hi", "mr"],
     "pages_zero_exceptions": 21,
     "rbac_roles_verified": 5,
     "console_errors": 0,
-    "deprecated_use_container_width_remaining": 0
+    "deprecated_use_container_width_remaining": 0,
+    "matrix_artifact": "artifacts/final_responsive_matrix.json"
   }
 }

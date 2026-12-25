@@ -1,0 +1,118 @@
+{
+  "timestamp": "2026-12-25T12:48:00+05:30",
+  "overall_status": "PASS",
+  "cells_passed": 9,
+  "cells_total": 9,
+  "matrix": {
+    "desktop_1366x1150": {
+      "en": {
+        "login_pass": true,
+        "login_no_overflow": true,
+        "home_pass": true,
+        "home_no_overflow": true,
+        "status": "PASS"
+      },
+      "hi": {
+        "login_pass": true,
+        "login_no_overflow": true,
+        "home_pass": true,
+        "home_no_overflow": true,
+        "status": "PASS"
+      },
+      "mr": {
+        "login_pass": true,
+        "login_no_overflow": true,
+        "home_pass": true,
+        "home_no_overflow": true,
+        "status": "PASS"
+      }
+    },
+    "tablet_768x1024": {
+      "en": {
+        "login_pass": true,
+        "login_no_overflow": true,
+        "home_pass": true,
+        "home_no_overflow": true,
+        "status": "PASS"
+      },
+      "hi": {
+        "login_pass": true,
+        "login_no_overflow": true,
+        "home_pass": true,
+        "home_no_overflow": true,
+        "status": "PASS"
+      },
+      "mr": {
+        "login_pass": true,
+        "login_no_overflow": true,
+        "home_pass": true,
+        "home_no_overflow": true,
+        "status": "PASS"
+      }
+    },
+    "mobile_360x800": {
+      "en": {
+        "login_pass": true,
+        "login_no_overflow": true,
+        "home_pass": true,
+        "home_no_overflow": true,
+        "status": "PASS"
+      },
+      "hi": {
+        "login_pass": true,
+        "login_no_overflow": true,
+        "home_pass": true,
+        "home_no_overflow": true,
+        "status": "PASS"
+      },
+      "mr": {
+        "login_pass": true,
+        "login_no_overflow": true,
+        "home_pass": true,
+        "home_no_overflow": true,
+        "status": "PASS"
+      }
+    }
+  },
+  "extra_checks": {
+    "all_20_auth_pages": {
+      "status": "PASS",
+      "failures": []
+    },
+    "ka_offline_mr_faq": {
+      "status": "PASS"
+    },
+    "rbac_5_roles": {
+      "ADMIN": {
+        "actual": 20,
+        "expected": 20,
+        "status": "PASS"
+      },
+      "MANAGER": {
+        "actual": 19,
+        "expected": 19,
+        "status": "PASS"
+      },
+      "ACCOUNTANT": {
+        "actual": 18,
+        "expected": 18,
+        "status": "PASS"
+      },
+      "OPERATOR_STAFF": {
+        "actual": 14,
+        "expected": 14,
+        "status": "PASS"
+      },
+      "VIEWER": {
+        "actual": 16,
+        "expected": 16,
+        "status": "PASS"
+      }
+    },
+    "console_errors": {
+      "count": 0,
+      "status": "PASS",
+      "sample": []
+    }
+  }
+}
