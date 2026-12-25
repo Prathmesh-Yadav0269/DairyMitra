@@ -24,11 +24,11 @@ Small and medium dairy cooperative societies in India often manage farmer milk c
 
 ## 3. Architecture & Technologies
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md).
-- **UI:** Streamlit `1.53.0` (`app.py`, `src/ui/*`) with `@st.cache_resource` container caching.
+- **UI:** Streamlit `1.69.0` (`app.py`, `src/ui/*`) with `@st.cache_resource` container caching.
 - **Services:** `src/services/*` (enforces Auth, RBAC, Audit, Domain, ML, Anomaly, and FAQ/Gemini logic).
-- **Persistence:** `src/db/repositories/*` (16 domain repository classes + `BaseRepository`) + MongoDB `dairymitra_db` (or isolated `dairymitra_demo_db` in Demo Mode; `pymongo 4.17.0`, 16 active collections).
+- **Persistence:** `src/db/repositories/*` (16 domain repository classes + `BaseRepository`) + MongoDB `dairymitra_db` (or isolated `dairymitra_demo_db` in Demo Mode; `pymongo 4.18.3`, 16 active collections).
 - **Branding Assets:** `assets/branding/dairymitra-logo.png`, `dairymitra-mark.png`, `dairymitra-favicon.png` (derived from owner-supplied transparent RGBA `DairyMitra Smart Dairy Logo.png`).
-- **ML & AI:** `numpy 1.26.4`, `pandas 2.3.3`, `scikit-learn 1.6.1`, `shap 0.49.1`, `joblib 1.3.2`, `google-genai 1.75.0` (pinned lockfile: `requirements-lock.txt`).
+- **ML & AI:** `numpy 1.26.4`, `pandas 2.3.3`, `pyarrow 23.0.1`, `pillow 13.0.0`, `scikit-learn 1.6.1`, `shap 0.49.1`, `joblib 1.3.2`, `google-genai 1.75.0` (pinned lockfile: `requirements-lock.txt`).
 
 ## 4. Forecasting & Anomaly Detection Methodology
 - **Forecasting (`src/services/forecasting_service.py`):** Chronological holdout split + strictly inner `TimeSeriesSplit` CV on `(X_train, y_train)` across all 5 candidates (baselines can win); causal lag/rolling/cyclical features; causal forward-fill for missing collection/feed dates; confidence warnings below `28` days (`MIN_HISTORY_DAYS = 14`).
@@ -96,3 +96,6 @@ Configure in `.env` (never commit keys):
 - **Tests:** Automated `pytest` suite covers auth, RBAC, all operational modules, forecasting, anomaly detection, synthetic isolation, and mocked Gemini/FAQ reliability without requiring a live `GEMINI_API_KEY`.
 - **Current Limitations:** Live `dairymitra_db` starts empty of operational records (analytics/ML/anomaly pages show insufficient-data notices until real records are entered); synthetic benchmarks demonstrate pipeline mechanics only; live Gemini responses require setting `GEMINI_API_KEY`.
 - **Future Improvements:** Real cooperative pilot data onboarding, scheduled background model retraining, PDF ingestion support when needed, and optional multi-agent tool routing.
+
+## 8. License & Attribution
+See [LICENSE](LICENSE). All rights are reserved by the original and subsequent contributors; no open-source license or undocumented transfer of intellectual property is implied. Original authorship attribution (Sakshi Pawar) and third-party dependency licenses are preserved intact.

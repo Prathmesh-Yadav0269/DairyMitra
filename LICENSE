@@ -1,0 +1,15 @@
+All Rights Reserved — No Additional Permission Granted
+
+Copyright (c) Original and Subsequent Contributors to DairyMitra.
+
+1. Attribution & Existing Rights
+   - DairyMitra was originally developed and authored by Sakshi Pawar (preserved in README.md and docs/ARCHITECTURE.md).
+   - Subsequent QA hardening, security, localization, database, and release-readiness contributions in this repository are maintained by Prathmesh Yadav.
+   - This notice does not claim sole copyright over another contributor's work and does not assert or imply any undocumented transfer of intellectual property.
+
+2. Proprietary / No License Granted
+   - Unless explicitly granted in writing by the applicable copyright holder(s), no open-source license or permission is granted to copy, modify, redistribute, sublicense, or commercially use this software.
+   - Viewing this repository on GitHub is permitted solely under GitHub's standard Terms of Service.
+
+3. Third-Party Components
+   - Third-party Python packages and libraries listed in requirements.txt and requirements-lock.txt remain governed by their respective upstream licenses.
